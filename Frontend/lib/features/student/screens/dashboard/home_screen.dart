@@ -1,0 +1,756 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/api_service.dart';
+import '../announcements/announcements_screen.dart';
+import '../attendance/attendance_screen.dart';
+import '../exams/exams_screen.dart';
+import '../homework/homework_screen.dart';
+import '../more/more_screen.dart';
+import '../profile/profile_screen.dart';
+import '../timetable/timetable_screen.dart';
+
+class StudentHomeScreen extends StatefulWidget {
+  const StudentHomeScreen({super.key});
+
+  @override
+  State<StudentHomeScreen> createState() => _StudentHomeScreenState();
+}
+
+class _StudentHomeScreenState extends State<StudentHomeScreen> {
+  int selectedIndex = 0;
+  String studentName = 'Student';
+  String? className;
+  String? schoolName;
+  String? profileImage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStudentProfile();
+  }
+
+  Future<void> _loadStudentProfile() async {
+    try {
+      final response = await ApiService.get(
+        AppConstants.meEndpoint,
+      );
+      final user = response['user'];
+      if (!mounted || user is! Map<String, dynamic>) {
+        return;
+      }
+
+      setState(() {
+        studentName = (user['name'] ?? 'Student').toString();
+        className = _optionalValue(user['className']);
+        schoolName = _optionalValue(user['schoolName']);
+        profileImage = _optionalValue(user['profileImage']);
+      });
+    } catch (_) {
+      // Keep the dashboard usable when the profile request fails.
+    }
+  }
+
+  String? _optionalValue(dynamic value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
+  ImageProvider<Object>? _profileImageProvider() {
+    final image = profileImage;
+    if (image == null || image.isEmpty) return null;
+    if (image.startsWith('data:image/')) {
+      return MemoryImage(base64Decode(image.split(',').last));
+    }
+    return NetworkImage(image);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F8FC),
+
+      // =========================================================
+      // APP BAR
+      // =========================================================
+
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: const Color(0xFFF6F8FC),
+        elevation: 0,
+        titleSpacing: 20,
+        title: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Classora',
+                style: TextStyle(
+                  color: Color(0xFF172033),
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () {},
+              icon: const Icon(
+                Icons.notifications_none_rounded,
+                color: Color(0xFF3157C8),
+                size: 27,
+              ),
+            ),
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const StudentProfileScreen(),
+                  ),
+                );
+              },
+              child: CircleAvatar(
+                radius: 21,
+                backgroundColor: Color(0xFFDCE5FA),
+                backgroundImage: _profileImageProvider(),
+                child: _profileImageProvider() == null
+                    ? const Icon(
+                        Icons.person,
+                        color: Color(0xFF3157C8),
+                      )
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+
+      // =========================================================
+      // BODY
+      // =========================================================
+
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            20,
+            5,
+            20,
+            25,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // =================================================
+              // GREETING
+              // =================================================
+
+              const Text(
+                'Good Morning,',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Color(0xFF687386),
+                ),
+              ),
+
+              const SizedBox(height: 2),
+
+              Text(
+                studentName,
+                style: TextStyle(
+                  fontSize: 27,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF172033),
+                ),
+              ),
+
+              const SizedBox(height: 5),
+
+              if (className != null)
+                Text(
+                  className!,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF3E4758),
+                  ),
+                ),
+
+              if (className != null && schoolName != null)
+                const SizedBox(height: 2),
+
+              if (schoolName != null)
+                Text(
+                  schoolName!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF7C8595),
+                  ),
+                ),
+
+              const SizedBox(height: 20),
+
+              // =================================================
+              // TODAY CARD
+              // =================================================
+
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFFE4E9F1),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF2FF),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.calendar_today_rounded,
+                        color: Color(0xFF2874D8),
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Today',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Monday, 16 September',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF7A8394),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF2FF),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Text(
+                        'School Day',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2874D8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // =================================================
+              // STATISTICS
+              // =================================================
+
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AttendanceScreen(),
+                          ),
+                        );
+                      },
+                      child: _statCard(
+                        icon: Icons.check_circle_rounded,
+                        value: '92%',
+                        title: 'Attendance',
+                        iconColor: const Color(0xFF16A36A),
+                        backgroundColor: const Color(0xFFE8F8F1),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const HomeworkScreen(),
+                          ),
+                        );
+                      },
+                      child: _statCard(
+                        icon: Icons.menu_book_rounded,
+                        value: '5',
+                        title: 'Homework',
+                        iconColor: const Color(0xFF2874D8),
+                        backgroundColor: const Color(0xFFEAF2FF),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ExamsScreen(),
+                          ),
+                        );
+                      },
+                      child: _statCard(
+                        icon: Icons.assignment_rounded,
+                        value: '2',
+                        title: 'Upcoming Exams',
+                        iconColor: const Color(0xFFE24A4A),
+                        backgroundColor: const Color(0xFFFFECEC),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 25),
+
+              // =================================================
+              // TIMETABLE HEADER
+              // =================================================
+
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      "Today's Timetable",
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF172033),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const TimetableScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'View All',
+                      style: TextStyle(
+                        color: Color(0xFF2874D8),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              // =================================================
+              // SUBJECTS
+              // =================================================
+
+              _subjectCard(
+                number: '1',
+                time: '08:00 - 08:45',
+                subject: 'Mathematics',
+                teacher: 'Mr. Kumar',
+                room: 'Rm 101',
+              ),
+
+              _subjectCard(
+                number: '2',
+                time: '08:45 - 09:30',
+                subject: 'Science',
+                teacher: 'Ms. Priya',
+                room: 'Rm 102',
+              ),
+
+              _subjectCard(
+                number: '3',
+                time: '09:45 - 10:30',
+                subject: 'English',
+                teacher: 'Mr. David',
+                room: 'Rm 101',
+              ),
+
+              _subjectCard(
+                number: '4',
+                time: '10:30 - 11:15',
+                subject: 'Social Science',
+                teacher: 'Ms. Latha',
+                room: 'Rm 103',
+              ),
+
+              const SizedBox(height: 20),
+
+              // =================================================
+              // ANNOUNCEMENTS
+              // =================================================
+
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Announcements',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF172033),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _openAnnouncements,
+                    child: const Text(
+                      'View All',
+                      style: TextStyle(
+                        color: Color(0xFF2874D8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              _announcementCard(
+                icon: Icons.campaign_rounded,
+                title: 'School Holiday',
+                description:
+                    'School will remain closed on the upcoming holiday.',
+              ),
+
+              _announcementCard(
+                icon: Icons.groups_rounded,
+                title: 'PTM Notice',
+                description: 'Parent-Teacher meeting scheduled this week.',
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selectedIndex,
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFE5EDFF),
+        elevation: 5,
+        onDestinationSelected: (index) {
+          setState(() {
+            selectedIndex = index;
+          });
+
+          if (index == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const AttendanceScreen(),
+              ),
+            );
+          } else if (index == 2) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const TimetableScreen(),
+              ),
+            );
+          } else if (index == 3) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const HomeworkScreen(),
+              ),
+            );
+          } else if (index == 4) {
+            _openExams();
+          } else if (index == 5) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const MoreScreen(),
+              ),
+            );
+          }
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.check_circle_outline_rounded),
+            selectedIcon: Icon(Icons.check_circle_rounded),
+            label: 'Attendance',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month_rounded),
+            label: 'Timetable',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book_rounded),
+            label: 'Homework',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment_rounded),
+            label: 'Exams',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.more_horiz_rounded),
+            selectedIcon: Icon(Icons.more_horiz_rounded),
+            label: 'More',
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================
+  // STAT CARD
+  // ===========================================================
+
+  void _openExams() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ExamsScreen(),
+      ),
+    );
+  }
+
+  Widget _statCard({
+    required IconData icon,
+    required String value,
+    required String title,
+    required Color iconColor,
+    required Color backgroundColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        vertical: 14,
+        horizontal: 5,
+      ),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            color: iconColor,
+            size: 22,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: TextStyle(
+              color: iconColor,
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFF687386),
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================
+  // SUBJECT CARD
+  // ===========================================================
+
+  Widget _subjectCard({
+    required String number,
+    required String time,
+    required String subject,
+    required String teacher,
+    required String room,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFFE4E9F1),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 35,
+            height: 35,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F3F8),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(
+              number,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF4E5869),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  time,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF8A93A2),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subject,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF20293A),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  teacher,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFF7A8394),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            room,
+            style: const TextStyle(
+              fontSize: 10,
+              color: Color(0xFF7A8394),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================
+  // ANNOUNCEMENT CARD
+  // ===========================================================
+
+  void _openAnnouncements() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AnnouncementsScreen(),
+      ),
+    );
+  }
+
+  Widget _announcementCard({
+    required IconData icon,
+    required String title,
+    required String description,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFFE4E9F1),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: _openAnnouncements,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF2FF),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  icon,
+                  color: const Color(0xFF2874D8),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF747E8F),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFF9AA2AF),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
