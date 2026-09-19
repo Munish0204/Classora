@@ -27,6 +27,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> login({
     required String email,
     required String password,
+    String? role,
   }) async {
     _setLoading(true);
     _error = null;
@@ -35,6 +36,7 @@ class AuthProvider extends ChangeNotifier {
       final response = await _repository.login(
         email: email,
         password: password,
+        role: role,
       );
 
       final token = response['token']?.toString();

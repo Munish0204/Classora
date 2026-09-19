@@ -5,12 +5,14 @@ class AuthRepository {
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
+    String? role,
   }) async {
     return await ApiService.post(
       AppConstants.loginEndpoint,
       {
         'email': email,
         'password': password,
+        if (role != null && role.isNotEmpty) 'role': role,
       },
     );
   }

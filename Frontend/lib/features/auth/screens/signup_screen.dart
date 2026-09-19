@@ -26,8 +26,6 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-  String _role = 'student';
-
   // Modern color palette (matches LoginScreen)
   static const _primaryColor = Color(0xFF6366F1); // indigo-500
   static const _primaryDark = Color(0xFF4F46E5); // indigo-600
@@ -66,7 +64,7 @@ class _SignupScreenState extends State<SignupScreen> {
       email: _emailController.text.trim(),
       password: _passwordController.text,
       phone: _phoneController.text.trim(),
-      role: _role,
+      role: 'student',
       schoolName: _schoolController.text.trim(),
       className: _classController.text.trim(),
       rollNumber: _rollNumberController.text.trim(),
@@ -260,8 +258,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    if (_role == 'student') ...[
-                      _fieldLabel('School'),
+                    _fieldLabel('School'),
                       const SizedBox(height: 8),
                       TextFormField(
                         controller: _schoolController,
@@ -305,44 +302,6 @@ class _SignupScreenState extends State<SignupScreen> {
                           icon: Icons.calendar_month_outlined,
                         ),
                       ),
-                      const SizedBox(height: 20),
-                    ],
-                    _fieldLabel('Role'),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      value: _role,
-                      style: const TextStyle(fontSize: 15, color: _textDark),
-                      icon: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: _textGrey,
-                      ),
-                      dropdownColor: _fieldBg,
-                      decoration: _fieldDecoration(
-                        hint: '',
-                        icon: Icons.badge_outlined,
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'student',
-                          child: Text('Student'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'teacher',
-                          child: Text('Teacher'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'parent',
-                          child: Text('Parent'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            _role = value;
-                          });
-                        }
-                      },
-                    ),
                     const SizedBox(height: 20),
                     _fieldLabel('Password'),
                     const SizedBox(height: 8),

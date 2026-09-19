@@ -76,11 +76,18 @@ class ApiService {
   static Future<Map<String, dynamic>> login({
     required String email,
     required String password,
+    String? role,
   }) {
-    return post('/auth/login', {
+    final body = <String, dynamic>{
       'email': email,
       'password': password,
-    });
+    };
+
+    if (role != null && role.isNotEmpty) {
+      body['role'] = role;
+    }
+
+    return post('/auth/login', body);
   }
 
   static Future<Map<String, dynamic>> forgotPassword({

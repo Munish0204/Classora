@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/api_service.dart';
 import '../announcements/announcements_screen.dart';
@@ -69,8 +72,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
+    String t(String key) => AppLocalizations.text(key, language.languageCode);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       // =========================================================
       // APP BAR
@@ -78,16 +84,16 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFF6F8FC),
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         titleSpacing: 20,
         title: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Classora',
                 style: TextStyle(
-                  color: Color(0xFF172033),
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
@@ -146,7 +152,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               // GREETING
               // =================================================
 
-              const Text(
+              Text(
                 'Good Morning,',
                 style: TextStyle(
                   fontSize: 15,
@@ -285,7 +291,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       child: _statCard(
                         icon: Icons.check_circle_rounded,
                         value: '92%',
-                        title: 'Attendance',
+                        title: t('attendance'),
                         iconColor: const Color(0xFF16A36A),
                         backgroundColor: const Color(0xFFE8F8F1),
                       ),
@@ -305,7 +311,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       child: _statCard(
                         icon: Icons.menu_book_rounded,
                         value: '5',
-                        title: 'Homework',
+                        title: t('homework'),
                         iconColor: const Color(0xFF2874D8),
                         backgroundColor: const Color(0xFFEAF2FF),
                       ),
@@ -325,7 +331,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       child: _statCard(
                         icon: Icons.assignment_rounded,
                         value: '2',
-                        title: 'Upcoming Exams',
+                        title: t('exams'),
                         iconColor: const Color(0xFFE24A4A),
                         backgroundColor: const Color(0xFFFFECEC),
                       ),
@@ -342,13 +348,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      "Today's Timetable",
+                      t('timetable'),
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF172033),
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -361,8 +367,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                         ),
                       );
                     },
-                    child: const Text(
-                      'View All',
+                    child: Text(
+                      t('view_all'),
                       style: TextStyle(
                         color: Color(0xFF2874D8),
                         fontWeight: FontWeight.w600,
@@ -416,20 +422,20 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Announcements',
+                      t('announcements'),
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF172033),
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
                   TextButton(
                     onPressed: _openAnnouncements,
-                    child: const Text(
-                      'View All',
+                    child: Text(
+                      t('view_all'),
                       style: TextStyle(
                         color: Color(0xFF2874D8),
                       ),
@@ -457,7 +463,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).cardColor,
         indicatorColor: const Color(0xFFE5EDFF),
         elevation: 5,
         onDestinationSelected: (index) {
@@ -497,36 +503,36 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             );
           }
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+            label: t('home'),
           ),
           NavigationDestination(
             icon: Icon(Icons.check_circle_outline_rounded),
             selectedIcon: Icon(Icons.check_circle_rounded),
-            label: 'Attendance',
+            label: t('attendance'),
           ),
           NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon: Icon(Icons.calendar_month_rounded),
-            label: 'Timetable',
+            label: t('timetable'),
           ),
           NavigationDestination(
             icon: Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(Icons.menu_book_rounded),
-            label: 'Homework',
+            label: t('homework'),
           ),
           NavigationDestination(
             icon: Icon(Icons.assignment_outlined),
             selectedIcon: Icon(Icons.assignment_rounded),
-            label: 'Exams',
+            label: t('exams'),
           ),
           NavigationDestination(
             icon: Icon(Icons.more_horiz_rounded),
             selectedIcon: Icon(Icons.more_horiz_rounded),
-            label: 'More',
+            label: t('more'),
           ),
         ],
       ),

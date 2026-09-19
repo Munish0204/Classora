@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 
 class TimetableScreen extends StatefulWidget {
   const TimetableScreen({super.key});
@@ -90,6 +94,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
     final selectedDayName = days[selectedDay];
     final selectedTimetable = timetable[selectedDayName] ?? [];
 
@@ -99,8 +104,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
         elevation: 0,
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF111827),
-        title: const Text(
-          'Timetable',
+        title: Text(
+          AppLocalizations.text('timetable', language.languageCode),
           style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
         ),
         actions: [

@@ -6,6 +6,7 @@ class StorageService {
   static const String _userNameKey = 'user_name';
   static const String _userEmailKey = 'user_email';
   static const String _userKey = 'auth_user';
+  static const String _languageKey = 'language_code';
 
   static Future<void> saveLoginData({
     required String token,
@@ -54,6 +55,16 @@ class StorageService {
   static Future<String?> getUser() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_userKey);
+  }
+
+  static Future<void> saveLanguage(String languageCode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, languageCode);
+  }
+
+  static Future<String?> getLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_languageKey);
   }
 
   static Future<void> logout() async {

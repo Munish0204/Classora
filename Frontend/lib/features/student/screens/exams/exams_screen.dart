@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 
 import '../results/results_screen.dart';
 
@@ -37,6 +41,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -48,7 +53,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
               color: Color(0xFF202124), size: 20),
         ),
-        title: const Text('Exams',
+        title: Text(AppLocalizations.text('exams', language.languageCode),
             style: TextStyle(
                 color: Color(0xFF171717),
                 fontSize: 20,

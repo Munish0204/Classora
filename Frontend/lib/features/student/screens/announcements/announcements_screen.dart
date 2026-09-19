@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key});
@@ -49,6 +53,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FC),
       appBar: AppBar(
@@ -62,8 +67,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             size: 20,
           ),
         ),
-        title: const Text(
-          'Announcements',
+        title: Text(
+          AppLocalizations.text('announcements', language.languageCode),
           style: TextStyle(
             color: Color(0xFF20293A),
             fontSize: 20,

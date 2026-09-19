@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 
 class StudyMaterialsScreen extends StatefulWidget {
   const StudyMaterialsScreen({super.key});
@@ -35,6 +39,7 @@ class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
@@ -49,8 +54,8 @@ class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
             size: 20,
           ),
         ),
-        title: const Text(
-          'Study Materials',
+        title: Text(
+          AppLocalizations.text('study_materials', language.languageCode),
           style: TextStyle(
             color: Color(0xFF171717),
             fontSize: 19,

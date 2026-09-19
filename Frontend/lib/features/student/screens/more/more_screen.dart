@@ -1,10 +1,20 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/services/storage_service.dart';
+import '../../../auth/screens/login_screen.dart';
+import '../academic_calendar/academic_calendar_screen.dart';
+import '../fees/fee_details_screen.dart';
+import '../help_support/help_support_screen.dart';
+import '../messages/messages_screen.dart';
 import '../profile/profile_screen.dart';
+import '../settings/settings_screen.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -46,24 +56,27 @@ class _MoreScreenState extends State<MoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
+    String t(String key) => AppLocalizations.text(key, language.languageCode);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF202124),
+            color: Theme.of(context).colorScheme.onSurface,
             size: 20,
           ),
         ),
-        title: const Text(
-          'More',
+        title: Text(
+          t('more'),
           style: TextStyle(
-            color: Color(0xFF171717),
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 20,
             fontWeight: FontWeight.w700,
           ),
@@ -88,7 +101,7 @@ class _MoreScreenState extends State<MoreScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(13),
           border: Border.all(color: const Color(0xFFE7EAF0)),
         ),
@@ -116,14 +129,17 @@ class _MoreScreenState extends State<MoreScreen> {
               ),
             ),
             const SizedBox(width: 14),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Student Profile',
+                    AppLocalizations.text(
+                      'student_profile',
+                      context.read<LanguageProvider>().languageCode,
+                    ),
                     style: TextStyle(
-                      color: Color(0xFF171717),
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -144,30 +160,66 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   Widget _menuCard() {
+    final language = context.watch<LanguageProvider>();
+    String t(String key) => AppLocalizations.text(key, language.languageCode);
+
     final items = [
-      (Icons.person_outline_rounded, 'My Profile', _openProfile),
+      (Icons.person_outline_rounded, t('my_profile'), _openProfile),
       (
         Icons.calendar_month_outlined,
-        'Academic Calendar',
-        () => _comingSoon('Academic Calendar')
+        t('academic_calendar'),
+        () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AcademicCalendarScreen()),
+          );
+        },
       ),
       (
         Icons.account_balance_wallet_outlined,
-        'Fee Details',
-        () => _comingSoon('Fee Details')
+        t('fee_details'),
+        () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const FeeDetailsScreen()),
+          );
+        },
       ),
-      (Icons.mail_outline_rounded, 'Messages', () => _comingSoon('Messages')),
-      (Icons.settings_outlined, 'Settings', () => _comingSoon('Settings')),
+      (
+        Icons.mail_outline_rounded,
+        t('messages'),
+        () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const MessagesScreen()),
+          );
+        },
+      ),
+      (
+        Icons.settings_outlined,
+        t('settings'),
+        () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SettingsScreen()),
+          );
+        },
+      ),
       (
         Icons.help_outline_rounded,
-        'Help & Support',
-        () => _comingSoon('Help & Support')
+        t('help_support'),
+        () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
+          );
+        },
       ),
     ];
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(13),
         border: Border.all(color: const Color(0xFFE7EAF0)),
       ),
@@ -226,7 +278,7 @@ class _MoreScreenState extends State<MoreScreen> {
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(13),
           border: Border.all(color: const Color(0xFFE7EAF0)),
         ),
@@ -255,12 +307,6 @@ class _MoreScreenState extends State<MoreScreen> {
     );
   }
 
-  void _comingSoon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$feature will be available soon.')),
-    );
-  }
-
   void _showLogoutDialog() {
     showDialog<void>(
       context: context,
@@ -275,9 +321,7 @@ class _MoreScreenState extends State<MoreScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Logged out successfully')),
-              );
+              _logout();
             },
             child: const Text(
               'Logout',
@@ -286,6 +330,15 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _logout() async {
+    await StorageService.clear();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
     );
   }
 }

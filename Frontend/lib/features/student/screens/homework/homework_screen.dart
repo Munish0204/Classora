@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 
 import '../materials/study_materials_screen.dart';
 
@@ -79,6 +83,7 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
     final homework = filteredHomework;
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -94,8 +99,8 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
             color: Color(0xFF202124),
           ),
         ),
-        title: const Text(
-          'Homework',
+        title: Text(
+          AppLocalizations.text('homework', language.languageCode),
           style: TextStyle(
             color: Color(0xFF171717),
             fontSize: 20,

@@ -1,10 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/api_service.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../auth/screens/login_screen.dart';
 import 'edit_profile_screen.dart';
 
 class StudentProfileScreen extends StatefulWidget {
@@ -42,7 +46,6 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
       }
     }
   }
-
   String _value(String key, [String fallback = 'Not provided']) {
     final value = user[key]?.toString().trim();
     return value == null || value.isEmpty ? fallback : value;
@@ -51,30 +54,35 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
   Future<void> _logout() async {
     await StorageService.clear();
     if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
+    String t(String key) => AppLocalizations.text(key, language.languageCode);
     final name = _value('name', 'Student');
     final role = _value('role', 'Student');
     final profileImage = _value('profileImage', '');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF6F8FC),
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF20293A),
+            color: Theme.of(context).colorScheme.onSurface,
             size: 20,
           ),
         ),
-        title: const Text(
-          'My Profile',
+        title: Text(
+          t('my_profile'),
           style: TextStyle(
             color: Color(0xFF20293A),
             fontSize: 19,
@@ -155,8 +163,8 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                           Icons.logout_rounded,
                           color: Color(0xFFE24A4A),
                         ),
-                        label: const Text(
-                          'Logout',
+                        label: Text(
+                          t('logout'),
                           style: TextStyle(
                             color: Color(0xFFE24A4A),
                             fontSize: 16,
@@ -187,7 +195,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE4E9F1)),
       ),
@@ -209,10 +217,10 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
           const SizedBox(height: 15),
           Text(
             name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 23,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF20293A),
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 5),
@@ -267,7 +275,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: const Color(0xFFE4E9F1)),
       ),
@@ -289,7 +297,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     color: Color(0xFF8A93A2),
                   ),
@@ -297,10 +305,10 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                 const SizedBox(height: 3),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF20293A),
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ],

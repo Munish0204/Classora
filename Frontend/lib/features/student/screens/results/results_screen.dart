@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/app_localizations.dart';
+import '../../../../app/language_provider.dart';
 
 class ResultsScreen extends StatefulWidget {
   const ResultsScreen({super.key});
@@ -22,6 +26,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final language = context.watch<LanguageProvider>();
     final total = marks.fold<int>(0, (sum, item) => sum + item.values.first);
     const maximum = 500;
     final percentage = total / maximum * 100;
@@ -37,8 +42,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
               color: Color(0xFF202124), size: 20),
         ),
-        title: const Text(
-          'Results',
+        title: Text(
+          AppLocalizations.text('results', language.languageCode),
           style: TextStyle(
               color: Color(0xFF171717),
               fontSize: 20,
