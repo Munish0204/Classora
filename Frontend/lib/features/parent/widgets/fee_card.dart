@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class ParentFeeCard extends StatelessWidget { const ParentFeeCard({required this.title, required this.amount, super.key}); final String title; final double amount; @override Widget build(BuildContext context) => ListTile(title: Text(title), trailing: Text(amount.toStringAsFixed(2))); }

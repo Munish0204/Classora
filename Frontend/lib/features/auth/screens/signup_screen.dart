@@ -16,15 +16,18 @@ class _SignupScreenState extends State<SignupScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _schoolController = TextEditingController();
-  final _classController = TextEditingController();
-  final _rollNumberController = TextEditingController();
-  final _academicYearController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  // Role-specific controllers
+  final _rollNumberController = TextEditingController(); // student
+  final _employeeIdController = TextEditingController(); // teacher/staff
+  final _wardRollNumberController = TextEditingController(); // parent
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  String _role = 'student';
 
   // Modern color palette (matches LoginScreen)
   static const _primaryColor = Color(0xFF6366F1); // indigo-500
@@ -40,12 +43,11 @@ class _SignupScreenState extends State<SignupScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
-    _schoolController.dispose();
-    _classController.dispose();
-    _rollNumberController.dispose();
-    _academicYearController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _rollNumberController.dispose();
+    _employeeIdController.dispose();
+    _wardRollNumberController.dispose();
 
     super.dispose();
   }
@@ -64,11 +66,18 @@ class _SignupScreenState extends State<SignupScreen> {
       email: _emailController.text.trim(),
       password: _passwordController.text,
       phone: _phoneController.text.trim(),
-      role: 'student',
-      schoolName: _schoolController.text.trim(),
-      className: _classController.text.trim(),
-      rollNumber: _rollNumberController.text.trim(),
-      academicYear: _academicYearController.text.trim(),
+      role: _role,
+      // NOTE: these are new optional params — add them to
+      // AuthProvider.register() and thread them into your API call.
+      rollNumber: _role == 'student'
+          ? _rollNumberController.text.trim()
+          : '',
+      employeeId: _role == 'teacher'
+          ? _employeeIdController.text.trim()
+          : null,
+      wardRollNumber: _role == 'parent'
+          ? _wardRollNumberController.text.trim()
+          : null,
     );
 
     if (!mounted) return;
@@ -159,6 +168,64 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
+  /// Builds the field that depends on the selected role.
+  /// Student -> Roll Number, Teacher -> Employee ID, Parent -> Ward's Roll Number.
+  Widget _buildRoleSpecificField() {
+    late final String label;
+    late final String hint;
+    late final IconData icon;
+    late final TextEditingController controller;
+    late final TextInputType keyboardType;
+
+    switch (_role) {
+      case 'teacher':
+        label = 'Employee ID';
+        hint = 'Enter your employee ID';
+        icon = Icons.badge_outlined;
+        controller = _employeeIdController;
+        keyboardType = TextInputType.text;
+        break;
+      case 'parent':
+        label = "Ward's Roll Number";
+        hint = "Enter your child's roll number";
+        icon = Icons.family_restroom_outlined;
+        controller = _wardRollNumberController;
+        keyboardType = TextInputType.text;
+        break;
+      case 'student':
+      default:
+        label = 'Roll Number';
+        hint = 'Enter your roll number';
+        icon = Icons.confirmation_number_outlined;
+        controller = _rollNumberController;
+        keyboardType = TextInputType.text;
+        break;
+    }
+
+    return Column(
+      key: ValueKey<String>(_role), // drives the switch animation
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fieldLabel(label),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          style: const TextStyle(fontSize: 15, color: _textDark),
+          decoration: _fieldDecoration(hint: hint, icon: icon),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'This field is required';
+            }
+
+            return null;
+          },
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -196,7 +263,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         letterSpacing: -0.5,
                       ),
                     ),
+
                     const SizedBox(height: 6),
+
                     const Text(
                       'Create your classroom account',
                       style: TextStyle(
@@ -204,9 +273,13 @@ class _SignupScreenState extends State<SignupScreen> {
                         fontSize: 15,
                       ),
                     ),
+
                     const SizedBox(height: 32),
+
                     _fieldLabel('Full Name'),
+
                     const SizedBox(height: 8),
+
                     TextFormField(
                       controller: _nameController,
                       style: const TextStyle(fontSize: 15, color: _textDark),
@@ -222,9 +295,13 @@ class _SignupScreenState extends State<SignupScreen> {
                         return null;
                       },
                     ),
+
                     const SizedBox(height: 20),
+
                     _fieldLabel('Email'),
+
                     const SizedBox(height: 8),
+
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -245,9 +322,13 @@ class _SignupScreenState extends State<SignupScreen> {
                         return null;
                       },
                     ),
+
                     const SizedBox(height: 20),
+
                     _fieldLabel('Phone'),
+
                     const SizedBox(height: 8),
+
                     TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
@@ -257,54 +338,69 @@ class _SignupScreenState extends State<SignupScreen> {
                         icon: Icons.phone_outlined,
                       ),
                     ),
+
                     const SizedBox(height: 20),
-                    _fieldLabel('School'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _schoolController,
-                        style: const TextStyle(fontSize: 15, color: _textDark),
-                        decoration: _fieldDecoration(
-                          hint: 'Enter school name',
-                          icon: Icons.school_outlined,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      _fieldLabel('Class'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _classController,
-                        style: const TextStyle(fontSize: 15, color: _textDark),
-                        decoration: _fieldDecoration(
-                          hint: 'Enter class',
-                          icon: Icons.class_outlined,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      _fieldLabel('Roll Number'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _rollNumberController,
-                        keyboardType: TextInputType.number,
-                        style: const TextStyle(fontSize: 15, color: _textDark),
-                        decoration: _fieldDecoration(
-                          hint: 'Enter roll number',
-                          icon: Icons.badge_outlined,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      _fieldLabel('Academic Year'),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _academicYearController,
-                        style: const TextStyle(fontSize: 15, color: _textDark),
-                        decoration: _fieldDecoration(
-                          hint: 'Example: 2024 - 2025',
-                          icon: Icons.calendar_month_outlined,
-                        ),
-                      ),
-                    const SizedBox(height: 20),
-                    _fieldLabel('Password'),
+
+                    _fieldLabel('Role'),
+
                     const SizedBox(height: 8),
+
+                    DropdownButtonFormField<String>(
+                      value: _role,
+                      style: const TextStyle(fontSize: 15, color: _textDark),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: _textGrey,
+                      ),
+                      dropdownColor: _fieldBg,
+                      decoration: _fieldDecoration(
+                        hint: '',
+                        icon: Icons.badge_outlined,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'student',
+                          child: Text('Student'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'teacher',
+                          child: Text('Teacher'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'parent',
+                          child: Text('Parent'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() {
+                            _role = value;
+                          });
+                        }
+                      },
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Role-dependent field (Roll Number / Employee ID / Ward's Roll Number)
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      transitionBuilder: (child, animation) =>
+                          FadeTransition(
+                        opacity: animation,
+                        child: SizeTransition(
+                          sizeFactor: animation,
+                          axisAlignment: -1,
+                          child: child,
+                        ),
+                      ),
+                      child: _buildRoleSpecificField(),
+                    ),
+
+                    _fieldLabel('Password'),
+
+                    const SizedBox(height: 8),
+
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
@@ -339,9 +435,13 @@ class _SignupScreenState extends State<SignupScreen> {
                         return null;
                       },
                     ),
+
                     const SizedBox(height: 20),
+
                     _fieldLabel('Confirm Password'),
+
                     const SizedBox(height: 8),
+
                     TextFormField(
                       controller: _confirmPasswordController,
                       obscureText: _obscureConfirmPassword,
@@ -373,7 +473,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         return null;
                       },
                     ),
+
                     const SizedBox(height: 32),
+
                     SizedBox(
                       width: double.infinity,
                       height: 55,
@@ -413,6 +515,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                       ),
                     ),
+
                     const SizedBox(height: 12),
                   ],
                 ),

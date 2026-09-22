@@ -1,0 +1,1 @@
+class AdminAttendanceModel { const AdminAttendanceModel({this.present = 0, this.total = 0}); final int present; final int total; }

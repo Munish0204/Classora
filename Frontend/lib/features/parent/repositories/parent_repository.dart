@@ -1,0 +1,2 @@
+import '../../../core/network/api_client.dart';
+class ParentRepository { ParentRepository({ApiClient? client}) : _client = client ?? ApiClient(); final ApiClient _client; Future<Map<String, dynamic>> getDashboard() => _client.get('/parents/dashboard'); }

@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class TeacherAttendanceCard extends StatelessWidget { const TeacherAttendanceCard({required this.present, required this.total, super.key}); final int present; final int total; @override Widget build(BuildContext context) => ListTile(title: const Text('Class attendance'), trailing: Text('$present/$total')); }

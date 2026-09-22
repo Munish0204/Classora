@@ -90,6 +90,16 @@ class ApiService {
     return post('/auth/login', body);
   }
 
+  static Future<Map<String, dynamic>> teacherLogin({
+    required String email,
+    required String password,
+  }) {
+    return post('/teacher/login', {
+      'email': email,
+      'password': password,
+    });
+  }
+
   static Future<Map<String, dynamic>> forgotPassword({
     required String email,
   }) {

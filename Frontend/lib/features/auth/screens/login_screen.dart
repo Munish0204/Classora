@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/api_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../admin/screens/admin_home_screen.dart';
+import '../../parent/screens/parent_home_screen.dart';
 import '../../student/screens/dashboard/home_screen.dart';
+import '../../teacher/screens/teacher_home_screen.dart';
 import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
 
@@ -19,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isLoading = false;
   bool _obscurePassword = true;
+  String _role = 'student';
 
   @override
   void dispose() {
@@ -39,7 +43,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final result = await ApiService.login(email: email, password: password, role: 'student');
+      final result = _role == 'teacher'
+          ? await ApiService.teacherLogin(
+              email: email,
+              password: password,
+            )
+          : await ApiService.login(
+              email: email,
+              password: password,
+              role: _role,
+            );
       final user = result['user'];
       final token = result['token']?.toString();
 
@@ -47,15 +60,25 @@ class _LoginScreenState extends State<LoginScreen> {
         throw Exception('Invalid login response from server');
       }
 
+      final userRole = user['role']?.toString() ?? _role;
+
       await StorageService.saveLoginData(
         token: token,
-        role: user['role']?.toString() ?? 'student',
+        role: userRole,
         name: user['name']?.toString() ?? 'Student',
         email: user['email']?.toString() ?? email,
       );
 
       if (!mounted) return;
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const StudentHomeScreen()));
+
+      final destination = switch (userRole) {
+        'teacher' => const TeacherHomeScreen(),
+        'parent' => const ParentHomeScreen(),
+        'admin' => const AdminHomeScreen(),
+        _ => const StudentHomeScreen(),
+      };
+
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => destination));
     } catch (error) {
       if (mounted) _showMessage(error.toString().replaceFirst('Exception: ', ''));
     } finally {
@@ -99,9 +122,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Center(
+              Center(
                 child: Text(
-                  'Student Login',
+                  '${_role[0].toUpperCase()}${_role.substring(1)} Login',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF20232B)),
                 ),
               ),
@@ -110,6 +133,25 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 8),
               const Text('Login to your Classora account', style: TextStyle(fontSize: 16, color: Color(0xFF7A8598))),
               const SizedBox(height: 38),
+              _fieldLabel('Login as'),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _role,
+                decoration: _inputDecoration(
+                  hint: 'Select role',
+                  icon: Icons.badge_outlined,
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'student', child: Text('Student')),
+                  DropdownMenuItem(value: 'teacher', child: Text('Staff')),
+                  DropdownMenuItem(value: 'parent', child: Text('Parent')),
+                  DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _role = value);
+                },
+              ),
+              const SizedBox(height: 24),
               _fieldLabel('Email'),
               const SizedBox(height: 8),
               _buildField(controller: _emailController, hint: 'Enter your email', icon: Icons.email_outlined, keyboardType: TextInputType.emailAddress),
@@ -212,6 +254,27 @@ class _LoginScreenState extends State<LoginScreen> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE0E5ED))),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE0E5ED))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 2)),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({required String hint, required IconData icon}) {
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, color: const Color(0xFF718096)),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFE0E5ED)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFE0E5ED)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFF6366F1), width: 2),
       ),
     );
   }

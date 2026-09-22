@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class ChildCard extends StatelessWidget { const ChildCard({required this.name, super.key}); final String name; @override Widget build(BuildContext context) => Card(child: ListTile(title: Text(name), leading: const Icon(Icons.child_care))); }

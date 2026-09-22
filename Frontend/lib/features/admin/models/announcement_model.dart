@@ -1,0 +1,1 @@
+class AdminAnnouncementModel { const AdminAnnouncementModel({this.title = ''}); final String title; }

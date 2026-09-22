@@ -1,0 +1,1 @@
+class ParentModel { const ParentModel({this.id = '', this.name = ''}); final String id; final String name; }

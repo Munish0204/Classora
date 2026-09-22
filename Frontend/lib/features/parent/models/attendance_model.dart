@@ -1,0 +1,1 @@
+class ParentAttendanceModel { const ParentAttendanceModel({this.percentage = 0}); final double percentage; }

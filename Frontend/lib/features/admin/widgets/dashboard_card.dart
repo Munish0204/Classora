@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class DashboardCard extends StatelessWidget { const DashboardCard({required this.title, required this.value, super.key}); final String title; final String value; @override Widget build(BuildContext context) => Card(child: ListTile(title: Text(title), trailing: Text(value))); }

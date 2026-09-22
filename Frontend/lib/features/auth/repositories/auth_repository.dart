@@ -27,9 +27,15 @@ class AuthRepository {
     String className = '',
     String rollNumber = '',
     String academicYear = '',
+    String? employeeId,
+    String? wardRollNumber,
   }) async {
+    final endpoint = role == 'teacher'
+        ? AppConstants.teacherRegisterEndpoint
+        : AppConstants.registerEndpoint;
+
     return await ApiService.post(
-      AppConstants.registerEndpoint,
+      endpoint,
       {
         'name': name,
         'email': email,
@@ -40,6 +46,17 @@ class AuthRepository {
         'className': className,
         'rollNumber': rollNumber,
         'academicYear': academicYear,
+        if (employeeId != null && employeeId.isNotEmpty)
+          'employeeId': employeeId,
+        if (wardRollNumber != null && wardRollNumber.isNotEmpty)
+          'wardRollNumber': wardRollNumber,
+        if (role == 'teacher') ...{
+          'designation': 'Staff',
+          'subject': 'General',
+          'department': 'General',
+          'qualification': 'Not specified',
+          'schoolName': schoolName,
+        },
       },
     );
   }

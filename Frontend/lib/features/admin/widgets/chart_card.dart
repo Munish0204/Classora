@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class ChartCard extends StatelessWidget { const ChartCard({required this.title, super.key}); final String title; @override Widget build(BuildContext context) => Card(child: SizedBox(height: 180, child: Center(child: Text(title)))); }

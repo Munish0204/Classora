@@ -1,0 +1,1 @@
+class ParentFeeModel { const ParentFeeModel({this.title = '', this.amount = 0}); final String title; final double amount; }

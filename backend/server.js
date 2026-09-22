@@ -3,6 +3,7 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const app = require("./app");
+
 const connectDB = require("./src/config/database");
 
 const PORT = process.env.PORT || 8000;
@@ -25,3 +26,5 @@ const startServer = async () => {
 };
 
 startServer();
+
+

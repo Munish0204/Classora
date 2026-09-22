@@ -1,0 +1,1 @@
+const Map<String, String> en = {'appName': 'Classora', 'welcome': 'Welcome to Classora'};

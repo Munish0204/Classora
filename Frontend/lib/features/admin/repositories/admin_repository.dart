@@ -1,0 +1,2 @@
+import '../../../core/network/api_client.dart';
+class AdminRepository { AdminRepository({ApiClient? client}) : _client = client ?? ApiClient(); final ApiClient _client; Future<Map<String, dynamic>> getDashboard() => _client.get('/admin/dashboard'); Future<Map<String, dynamic>> getUsers() => _client.get('/admin/users'); }

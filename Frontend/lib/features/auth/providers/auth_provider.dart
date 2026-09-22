@@ -85,6 +85,8 @@ class AuthProvider extends ChangeNotifier {
     String className = '',
     String rollNumber = '',
     String academicYear = '',
+    String? employeeId,
+    String? wardRollNumber,
   }) async {
     _setLoading(true);
     _error = null;
@@ -100,6 +102,8 @@ class AuthProvider extends ChangeNotifier {
         className: className,
         rollNumber: rollNumber,
         academicYear: academicYear,
+        employeeId: employeeId,
+        wardRollNumber: wardRollNumber,
       );
 
       final token = response['token']?.toString();
@@ -144,30 +148,17 @@ class AuthProvider extends ChangeNotifier {
         return;
       }
 
-      final savedUser = await StorageService.getUser();
+      final response = await _repository.getCurrentUser();
+      final userData = response['user'];
 
-      if (savedUser != null) {
-        final decoded = jsonDecode(savedUser);
+      if (userData is Map<String, dynamic>) {
+        _user = UserModel.fromJson(userData);
 
-        _user = UserModel.fromJson(
-          Map<String, dynamic>.from(decoded),
+        await StorageService.saveUser(
+          jsonEncode(_user!.toJson()),
         );
 
         _isAuthenticated = true;
-      } else {
-        final response = await _repository.getCurrentUser();
-
-        final userData = response['user'];
-
-        if (userData is Map<String, dynamic>) {
-          _user = UserModel.fromJson(userData);
-
-          await StorageService.saveUser(
-            jsonEncode(_user!.toJson()),
-          );
-
-          _isAuthenticated = true;
-        }
       }
     } catch (_) {
       await logout();

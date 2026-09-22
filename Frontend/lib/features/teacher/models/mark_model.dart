@@ -1,0 +1,1 @@
+class MarkModel { const MarkModel({this.value = 0, this.maximum = 100}); final double value; final double maximum; }

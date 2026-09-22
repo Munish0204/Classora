@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class AdminUserCard extends StatelessWidget { const AdminUserCard({required this.name, required this.role, super.key}); final String name; final String role; @override Widget build(BuildContext context) => ListTile(title: Text(name), subtitle: Text(role), leading: const Icon(Icons.person)); }

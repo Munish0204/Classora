@@ -1,0 +1,1 @@
+class LeaveModel { const LeaveModel({this.status = 'pending'}); final String status; }

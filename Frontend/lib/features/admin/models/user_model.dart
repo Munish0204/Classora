@@ -1,0 +1,1 @@
+class AdminUserModel { const AdminUserModel({this.id = '', this.name = '', this.role = ''}); final String id; final String name; final String role; }

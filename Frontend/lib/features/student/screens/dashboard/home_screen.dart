@@ -7,11 +7,13 @@ import '../../../../app/app_localizations.dart';
 import '../../../../app/language_provider.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/api_service.dart';
+import '../../../../core/services/storage_service.dart';
 import '../announcements/announcements_screen.dart';
 import '../attendance/attendance_screen.dart';
 import '../exams/exams_screen.dart';
 import '../homework/homework_screen.dart';
 import '../more/more_screen.dart';
+import '../materials/study_materials_screen.dart';
 import '../profile/profile_screen.dart';
 import '../timetable/timetable_screen.dart';
 
@@ -28,6 +30,53 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   String? className;
   String? schoolName;
   String? profileImage;
+
+  String _timeGreeting() {
+    final hour = DateTime.now().hour;
+
+    if (hour < 12) return 'Good Morning,';
+    if (hour < 17) return 'Good Afternoon,';
+    return 'Good Evening,';
+  }
+
+  Future<void> _openAttendance() async {
+    final token = await StorageService.getToken();
+
+    if (!mounted || token == null || token.isEmpty) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudentAttendanceScreen(token: token),
+      ),
+    );
+  }
+
+  Future<void> _openHomework() async {
+    final token = await StorageService.getToken();
+
+    if (!mounted || token == null || token.isEmpty) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudentHomeworkScreen(token: token),
+      ),
+    );
+  }
+
+  Future<void> _openStudyMaterials() async {
+    final token = await StorageService.getToken();
+
+    if (!mounted || token == null || token.isEmpty) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudentStudyMaterialsScreen(token: token),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -153,8 +202,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               // =================================================
 
               Text(
-                'Good Morning,',
-                style: TextStyle(
+                _timeGreeting(),
+                style: const TextStyle(
                   fontSize: 15,
                   color: Color(0xFF687386),
                 ),
@@ -280,14 +329,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 children: [
                   Expanded(
                     child: GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const AttendanceScreen(),
-                          ),
-                        );
-                      },
+                      onTap: _openAttendance,
                       child: _statCard(
                         icon: Icons.check_circle_rounded,
                         value: '92%',
@@ -301,12 +343,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const HomeworkScreen(),
-                          ),
-                        );
+                        _openHomework();
                       },
                       child: _statCard(
                         icon: Icons.menu_book_rounded,
@@ -338,6 +375,29 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     ),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 16),
+
+              _dashboardActionCard(
+                onTap: _openStudyMaterials,
+                icon: Icons.folder_outlined,
+                title: 'Study Materials',
+                description: 'Notes, question papers & references',
+                backgroundColor: const Color(0xFFE8F0FF),
+                iconBackgroundColor: const Color(0xFF3367D6),
+              ),
+
+              const SizedBox(height: 12),
+
+              _dashboardActionCard(
+                onTap: _openHomework,
+                icon: Icons.assignment_outlined,
+                title: 'Homework',
+                description: 'View and submit your homework',
+                backgroundColor: Colors.white,
+                iconBackgroundColor: const Color(0xFFE8F0FF),
+                iconColor: const Color(0xFF3367D6),
               ),
 
               const SizedBox(height: 25),
@@ -472,12 +532,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           });
 
           if (index == 1) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const AttendanceScreen(),
-              ),
-            );
+            _openAttendance();
           } else if (index == 2) {
             Navigator.push(
               context,
@@ -486,12 +541,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               ),
             );
           } else if (index == 3) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const HomeworkScreen(),
-              ),
-            );
+            _openHomework();
           } else if (index == 4) {
             _openExams();
           } else if (index == 5) {
@@ -542,6 +592,69 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   // ===========================================================
   // STAT CARD
   // ===========================================================
+
+  Widget _dashboardActionCard({
+    required VoidCallback onTap,
+    required IconData icon,
+    required String title,
+    required String description,
+    required Color backgroundColor,
+    required Color iconBackgroundColor,
+    Color iconColor = Colors.white,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFC9DCFF)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: iconBackgroundColor,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: iconColor, size: 27),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    description,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              color: Color(0xFF3367D6),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _openExams() {
     Navigator.of(context).push(

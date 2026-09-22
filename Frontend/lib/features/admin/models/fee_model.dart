@@ -1,0 +1,1 @@
+class AdminFeeModel { const AdminFeeModel({this.title = '', this.amount = 0}); final String title; final double amount; }

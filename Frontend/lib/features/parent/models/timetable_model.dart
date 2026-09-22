@@ -1,0 +1,1 @@
+class ParentTimetableModel { const ParentTimetableModel({this.subject = '', this.time = ''}); final String subject; final String time; }

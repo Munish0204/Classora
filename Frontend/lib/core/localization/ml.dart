@@ -1,0 +1,1 @@
+const Map<String, String> ml = {'appName': 'Classora', 'welcome': 'Classora-യിലേക്ക് സ്വാഗതം'};

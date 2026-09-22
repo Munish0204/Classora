@@ -1,0 +1,1 @@
+class ParentAssignmentModel { const ParentAssignmentModel({this.title = ''}); final String title; }

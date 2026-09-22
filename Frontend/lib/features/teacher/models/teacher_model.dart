@@ -1,0 +1,1 @@
+class TeacherModel { const TeacherModel({this.id = '', this.name = ''}); final String id; final String name; }

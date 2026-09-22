@@ -1,0 +1,1 @@
+class ChildModel { const ChildModel({this.id = '', this.name = ''}); final String id; final String name; }

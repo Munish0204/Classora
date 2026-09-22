@@ -30,7 +30,10 @@ const register = async (req, res) => {
             role,
             schoolName,
             className,
+            section,
             rollNumber,
+            parentName,
+            parentPhone,
             academicYear,
         } = req.body;
 
@@ -94,7 +97,10 @@ const register = async (req, res) => {
             role: userRole,
             schoolName: schoolName || "",
             className: className || "",
+            section: section || "",
             rollNumber: rollNumber || "",
+            parentName: parentName || "",
+            parentPhone: parentPhone || "",
             academicYear: academicYear || "",
         });
 
@@ -114,7 +120,10 @@ const register = async (req, res) => {
                 profileImage: user.profileImage,
                 schoolName: user.schoolName,
                 className: user.className,
+                section: user.section,
                 rollNumber: user.rollNumber,
+                parentName: user.parentName,
+                parentPhone: user.parentPhone,
                 academicYear: user.academicYear,
                 isActive: user.isActive,
             },
@@ -204,7 +213,10 @@ const login = async (req, res) => {
                 profileImage: user.profileImage,
                 schoolName: user.schoolName,
                 className: user.className,
+                section: user.section,
                 rollNumber: user.rollNumber,
+                parentName: user.parentName,
+                parentPhone: user.parentPhone,
                 academicYear: user.academicYear,
                 isActive: user.isActive,
             },
@@ -259,7 +271,10 @@ const updateMe = async (req, res) => {
             "profileImage",
             "schoolName",
             "className",
+            "section",
             "rollNumber",
+            "parentName",
+            "parentPhone",
             "academicYear",
         ];
 

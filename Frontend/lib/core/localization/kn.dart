@@ -1,0 +1,1 @@
+const Map<String, String> kn = {'appName': 'Classora', 'welcome': 'Classora ಗೆ ಸ್ವಾಗತ'};

@@ -1,0 +1,1 @@
+class TeacherTimetableModel { const TeacherTimetableModel({this.subject = '', this.time = ''}); final String subject; final String time; }

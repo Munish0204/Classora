@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class ParentAttendanceCard extends StatelessWidget { const ParentAttendanceCard({required this.percentage, super.key}); final double percentage; @override Widget build(BuildContext context) => ListTile(title: const Text('Attendance'), trailing: Text('${percentage.toStringAsFixed(0)}%')); }

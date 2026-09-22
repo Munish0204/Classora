@@ -1,0 +1,1 @@
+class ParentResultModel { const ParentResultModel({this.exam = '', this.percentage = 0}); final String exam; final double percentage; }

@@ -1,0 +1,2 @@
+import 'package:flutter/material.dart';
+class TeacherStudentCard extends StatelessWidget { const TeacherStudentCard({required this.name, super.key}); final String name; @override Widget build(BuildContext context) => ListTile(title: Text(name), leading: const Icon(Icons.person_outline)); }

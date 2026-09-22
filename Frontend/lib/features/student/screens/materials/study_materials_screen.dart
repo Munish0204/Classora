@@ -1,79 +1,168 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../../../app/app_localizations.dart';
-import '../../../../app/language_provider.dart';
+class StudentStudyMaterialsScreen
+    extends StatefulWidget {
 
-class StudyMaterialsScreen extends StatefulWidget {
-  const StudyMaterialsScreen({super.key});
+  final String token;
+
+  const StudentStudyMaterialsScreen({
+    super.key,
+    required this.token,
+  });
 
   @override
-  State<StudyMaterialsScreen> createState() => _StudyMaterialsScreenState();
+  State<StudentStudyMaterialsScreen> createState() =>
+      _StudentStudyMaterialsScreenState();
 }
 
-class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
-  int selectedTab = 0;
-  final List<String> tabs = const ['Notes', 'Question Papers', 'Reference'];
-  String selectedClass = 'Class 10';
-  String selectedSubject = 'Mathematics';
+class _StudentStudyMaterialsScreenState
+    extends State<StudentStudyMaterialsScreen>
+    with SingleTickerProviderStateMixin {
 
-  final List<Map<String, String>> chapters = const [
-    {'chapter': 'Chapter 1', 'title': 'Real Numbers', 'files': '5 files'},
-    {'chapter': 'Chapter 2', 'title': 'Polynomials', 'files': '8 files'},
+  late TabController tabController;
+
+  String selectedClass = "10-A";
+  String selectedSubject = "Mathematics";
+
+  final chapters = [
     {
-      'chapter': 'Chapter 3',
-      'title': 'Pair of Linear Equations',
-      'files': '6 files',
+      "chapter": "Chapter 1",
+      "title": "Real Numbers",
+      "files": 5,
     },
     {
-      'chapter': 'Chapter 4',
-      'title': 'Quadratic Equations',
-      'files': '7 files',
+      "chapter": "Chapter 2",
+      "title": "Polynomials",
+      "files": 8,
     },
     {
-      'chapter': 'Chapter 5',
-      'title': 'Arithmetic Progressions',
-      'files': '4 files',
+      "chapter": "Chapter 3",
+      "title": "Pair of Linear Equations",
+      "files": 6,
+    },
+    {
+      "chapter": "Chapter 4",
+      "title": "Quadratic Equations",
+      "files": 7,
+    },
+    {
+      "chapter": "Chapter 5",
+      "title": "Arithmetic Progressions",
+      "files": 4,
     },
   ];
 
   @override
+  void initState() {
+    super.initState();
+
+    tabController = TabController(
+      length: 3,
+      vsync: this,
+    );
+  }
+
+  @override
+  void dispose() {
+    tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final language = context.watch<LanguageProvider>();
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor:
+          const Color(0xFFF7F8FC),
+
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor:
+            const Color(0xFFF7F8FC),
+
         elevation: 0,
-        centerTitle: true,
+
         leading: IconButton(
-          onPressed: () => Navigator.pop(context),
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF202124),
-            size: 20,
+            Icons.arrow_back_ios_new,
+            color: Colors.black,
           ),
+          onPressed: () =>
+              Navigator.pop(context),
         ),
-        title: Text(
-          AppLocalizations.text('study_materials', language.languageCode),
+
+        centerTitle: true,
+
+        title: const Text(
+          "Study Materials",
           style: TextStyle(
-            color: Color(0xFF171717),
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
+
       body: Column(
         children: [
-          _buildTabs(),
-          _buildFilters(),
-          const SizedBox(height: 8),
+
+          Container(
+            margin:
+                const EdgeInsets.symmetric(
+              horizontal: 18,
+            ),
+
+            height: 48,
+
+            decoration: BoxDecoration(
+              color:
+                  const Color(0xFFE9ECF3),
+
+              borderRadius:
+                  BorderRadius.circular(10),
+            ),
+
+            child: TabBar(
+              controller: tabController,
+
+              indicator:
+                  BoxDecoration(
+                color:
+                    const Color(0xFF3367D6),
+
+                borderRadius:
+                    BorderRadius.circular(10),
+              ),
+
+              labelColor: Colors.white,
+
+              unselectedLabelColor:
+                  Colors.grey.shade700,
+
+              dividerColor:
+                  Colors.transparent,
+
+              tabs: const [
+                Tab(text: "My Materials"),
+                Tab(text: "Shared"),
+                Tab(text: "Favorites"),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 25),
-              itemCount: chapters.length,
-              itemBuilder: (context, index) =>
-                  _buildChapterCard(chapters[index]),
+            child: TabBarView(
+              controller: tabController,
+
+              children: [
+                buildMaterials(),
+                const Center(
+                  child: Text("Shared Materials"),
+                ),
+                const Center(
+                  child: Text("Favorites"),
+                ),
+              ],
             ),
           ),
         ],
@@ -81,246 +170,300 @@ class _StudyMaterialsScreenState extends State<StudyMaterialsScreen> {
     );
   }
 
-  Widget _buildTabs() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-      child: SizedBox(
-        height: 40,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          itemCount: tabs.length,
-          itemBuilder: (context, index) {
-            final selected = selectedTab == index;
-            return GestureDetector(
-              onTap: () => setState(() => selectedTab = index),
-              child: Container(
-                margin: const EdgeInsets.only(right: 7),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? const Color(0xFF3574D3)
-                      : const Color(0xFFF1F3F7),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Center(
-                  child: Text(
-                    tabs[index],
-                    style: TextStyle(
-                      color: selected ? Colors.white : const Color(0xFF687386),
-                      fontSize: 12,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
+  Widget buildMaterials() {
+
+    return SingleChildScrollView(
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 18,
+      ),
+
+      child: Column(
+        children: [
+
+          Row(
+            children: [
+
+              Expanded(
+                child: dropdown(
+                  selectedClass,
+                  const [
+                    "1-A",
+                    "2-A",
+                    "3-A",
+                    "4-A",
+                    "5-A",
+                    "6-A",
+                    "7-A",
+                    "8-A",
+                    "9-A",
+                    "10-A",
+                    "11-A",
+                    "12-A",
+                  ],
+                  (value) {
+                    setState(() {
+                      selectedClass =
+                          value!;
+                    });
+                  },
                 ),
               ),
-            );
-          },
+
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: dropdown(
+                  selectedSubject,
+                  const [
+                    "Mathematics",
+                    "English",
+                    "Science",
+                    "Physics",
+                    "Chemistry",
+                    "Biology",
+                    "Computer Science",
+                  ],
+                  (value) {
+                    setState(() {
+                      selectedSubject =
+                          value!;
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 15),
+
+          ...chapters.map(
+            (chapter) =>
+                chapterCard(chapter),
+          ),
+
+          const SizedBox(height: 30),
+        ],
+      ),
+    );
+  }
+
+  Widget chapterCard(
+    Map<String, dynamic> chapter,
+  ) {
+
+    return GestureDetector(
+      onTap: () {
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                ChapterFilesScreen(
+              chapter:
+                  chapter["title"],
+            ),
+          ),
+        );
+      },
+
+      child: Container(
+        margin:
+            const EdgeInsets.only(
+          bottom: 10,
+        ),
+
+        padding:
+            const EdgeInsets.all(14),
+
+        decoration: BoxDecoration(
+          color: Colors.white,
+
+          borderRadius:
+              BorderRadius.circular(12),
+        ),
+
+        child: Row(
+          children: [
+
+            Container(
+              width: 48,
+              height: 48,
+
+              decoration: BoxDecoration(
+                color:
+                    const Color(0xFFFFF2DA),
+
+                borderRadius:
+                    BorderRadius.circular(10),
+              ),
+
+              child: const Icon(
+                Icons.folder,
+                color:
+                    Color(0xFFE5A72F),
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+
+                children: [
+
+                  Text(
+                    chapter["chapter"],
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
+                    ),
+                  ),
+
+                  const SizedBox(height: 2),
+
+                  Text(
+                    chapter["title"],
+                    style: const TextStyle(
+                      fontWeight:
+                          FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+
+                  const SizedBox(height: 3),
+
+                  Text(
+                    "${chapter["files"]} files",
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const Icon(
+              Icons.chevron_right,
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildFilters() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildDropdown(
-              value: selectedClass,
-              items: const [
-                'Class 8',
-                'Class 9',
-                'Class 10',
-                'Class 11',
-                'Class 12'
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => selectedClass = value);
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildDropdown(
-              value: selectedSubject,
-              items: const [
-                'Mathematics',
-                'Science',
-                'English',
-                'Tamil',
-                'Social Science',
-                'Computer Science',
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => selectedSubject = value);
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget dropdown(
+    String value,
+    List<String> items,
+    Function(String?) onChanged,
+  ) {
 
-  Widget _buildDropdown({
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
     return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      height: 50,
+
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 10,
+      ),
+
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: const Color(0xFFE0E4EA)),
+
+        borderRadius:
+            BorderRadius.circular(10),
+
+        border: Border.all(
+          color: Colors.grey.shade300,
+        ),
       ),
-      child: DropdownButtonHideUnderline(
+
+      child:
+          DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 19),
-          style: const TextStyle(
-            color: Color(0xFF333A45),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-          items: items
-              .map((item) => DropdownMenuItem(value: item, child: Text(item)))
-              .toList(),
+
+          items: items.map(
+            (item) {
+              return DropdownMenuItem(
+                value: item,
+                child: Text(item),
+              );
+            },
+          ).toList(),
+
           onChanged: onChanged,
         ),
       ),
     );
   }
+}
 
-  Widget _buildChapterCard(Map<String, String> chapter) {
-    return GestureDetector(
-      onTap: () => _openChapter(chapter),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: const Color(0xFFE8EBEF)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF3DD),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: const Icon(
-                Icons.folder_rounded,
-                color: Color(0xFFE39522),
-                size: 27,
-              ),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    chapter['chapter']!,
-                    style:
-                        const TextStyle(color: Color(0xFF727B89), fontSize: 11),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    chapter['title']!,
-                    style: const TextStyle(
-                      color: Color(0xFF171717),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    chapter['files']!,
-                    style:
-                        const TextStyle(color: Color(0xFF727B89), fontSize: 11),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded,
-                color: Color(0xFF7B8491), size: 25),
-          ],
-        ),
-      ),
-    );
-  }
+class ChapterFilesScreen extends StatelessWidget {
 
-  void _openChapter(Map<String, String> chapter) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD1D5DB),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              chapter['title']!,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              '${chapter['chapter']} • ${chapter['files']}',
-              style: const TextStyle(color: Color(0xFF667085), fontSize: 13),
-            ),
-            const SizedBox(height: 20),
-            _materialOption(
-                Icons.picture_as_pdf_outlined, 'Study Notes', 'PDF notes'),
-            _materialOption(Icons.play_circle_outline_rounded, 'Video Lessons',
-                'Video materials'),
-            _materialOption(Icons.assignment_outlined, 'Practice Questions',
-                'Practice materials'),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-    );
-  }
+  final String chapter;
 
-  Widget _materialOption(IconData icon, String title, String subtitle) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: const Color(0xFFEAF2FF),
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: Icon(icon, color: const Color(0xFF3574D3)),
+  const ChapterFilesScreen({
+    super.key,
+    required this.chapter,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(chapter),
       ),
-      title: Text(title,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 11)),
-      trailing: const Icon(Icons.chevron_right_rounded),
+
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+
+        children: const [
+
+          ListTile(
+            leading:
+                Icon(Icons.picture_as_pdf),
+            title: Text(
+              "Chapter Notes.pdf",
+            ),
+            subtitle: Text(
+              "PDF • 2.4 MB",
+            ),
+            trailing:
+                Icon(Icons.download),
+          ),
+
+          ListTile(
+            leading:
+                Icon(Icons.picture_as_pdf),
+            title: Text(
+              "Important Questions.pdf",
+            ),
+            subtitle: Text(
+              "PDF • 1.8 MB",
+            ),
+            trailing:
+                Icon(Icons.download),
+          ),
+
+          ListTile(
+            leading:
+                Icon(Icons.image),
+            title: Text(
+              "Formula Sheet.jpg",
+            ),
+            subtitle: Text(
+              "Image",
+            ),
+            trailing:
+                Icon(Icons.download),
+          ),
+        ],
+      ),
     );
   }
 }

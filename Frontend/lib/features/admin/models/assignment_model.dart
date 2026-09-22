@@ -1,0 +1,1 @@
+class AdminAssignmentModel { const AdminAssignmentModel({this.title = ''}); final String title; }
