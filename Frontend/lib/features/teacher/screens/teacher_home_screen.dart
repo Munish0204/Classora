@@ -3,7 +3,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/services/storage_service.dart';
+import 'exam_marks_screen.dart';
 import 'study_materials_screen.dart';
 import 'teacher_attendance_screen.dart';
 import 'teacher_timetable_screen.dart';
@@ -322,6 +324,10 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
     return Expanded(
       child: InkWell(
         onTap: () {
+          if (index == 2) {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamMarksScreen()));
+            return;
+          }
           if (index == 3) {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherAttendanceScreen()));
             return;
@@ -372,6 +378,7 @@ class _HomeworkScreenState extends State<HomeworkScreen>
   bool isLoading = false;
   bool isAssignedLoading = false;
   List<dynamic> assignedHomework = [];
+  List<dynamic> pastHomework = [];
 
   @override
   void initState() {
@@ -388,12 +395,42 @@ class _HomeworkScreenState extends State<HomeworkScreen>
     setState(() => isAssignedLoading = true);
     try {
       final response = await http.get(
-        Uri.parse("http://10.0.2.2:8000/api/homework/teacher"),
+        Uri.parse("${AppConstants.baseUrl}/homework/teacher"),
         headers: {"Authorization": "Bearer ${widget.token}"},
       );
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 && data["success"] == true) {
-        setState(() => assignedHomework = data["homework"] ?? []);
+        final homeworkList = (data["homework"] as List? ?? []).map((item) {
+          return Map<String, dynamic>.from(item as Map);
+        }).toList();
+
+        final now = DateTime.now();
+        final active = <Map<String, dynamic>>[];
+        final past = <Map<String, dynamic>>[];
+
+        for (final item in homeworkList) {
+          final dueDateText = item["dueDate"]?.toString();
+          if (dueDateText == null || dueDateText.isEmpty) {
+            active.add(item);
+            continue;
+          }
+
+          try {
+            final dueDate = DateTime.parse(dueDateText);
+            if (dueDate.isBefore(now)) {
+              past.add(item);
+            } else {
+              active.add(item);
+            }
+          } catch (_) {
+            active.add(item);
+          }
+        }
+
+        setState(() {
+          assignedHomework = active;
+          pastHomework = past;
+        });
       }
     } catch (_) {
       // Keep the tab usable when the server is unavailable.
@@ -474,7 +511,7 @@ class _HomeworkScreenState extends State<HomeworkScreen>
           http.MultipartRequest(
         "POST",
         Uri.parse(
-          "http://10.0.2.2:8000/api/homework",
+          "${AppConstants.baseUrl}/homework",
         ),
       );
 
@@ -528,6 +565,11 @@ class _HomeworkScreenState extends State<HomeworkScreen>
           selectedFile = null;
           dueDate = null;
         });
+
+        await loadAssignedHomework();
+        if (mounted) {
+          tabController.animateTo(1);
+        }
 
       } else {
 
@@ -940,13 +982,13 @@ class _HomeworkScreenState extends State<HomeworkScreen>
     );
   }
 
-  Widget homeworkSummaryCard(Map<String, dynamic> item) {
+  Widget homeworkSummaryCard(Map<String, dynamic> item, {bool isPast = false}) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         title: Text(item["title"]?.toString() ?? "Homework"),
         subtitle: Text(
-          "${item["subject"] ?? ""}  •  Due ${item["dueDate"]?.toString().split("T").first ?? ""}",
+          "${item["subject"] ?? ""}  •  ${isPast ? "Completed / Due" : "Due"} ${item["dueDate"]?.toString().split("T").first ?? ""}",
         ),
         trailing: Text(item["className"]?.toString() ?? ""),
       ),
@@ -954,15 +996,19 @@ class _HomeworkScreenState extends State<HomeworkScreen>
   }
 
   Widget buildPastTab() {
-
-    return const Center(
-      child: Text(
-        "Past Homework",
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+    if (isAssignedLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (pastHomework.isEmpty) {
+      return const Center(child: Text("No past homework"));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(18),
+      itemCount: pastHomework.length,
+      itemBuilder: (_, index) {
+        final item = Map<String, dynamic>.from(pastHomework[index]);
+        return homeworkSummaryCard(item, isPast: true);
+      },
     );
   }
 

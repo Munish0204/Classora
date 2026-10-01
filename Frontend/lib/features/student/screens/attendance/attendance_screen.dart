@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../../core/constants/app_constants.dart';
+
 class StudentAttendanceScreen extends StatefulWidget {
   final String token;
 
@@ -46,7 +48,7 @@ class _StudentAttendanceScreenState
 
       final response = await http.get(
         Uri.parse(
-          "http://10.0.2.2:8000/api/attendance/student",
+          "${AppConstants.baseUrl}/attendance/student",
         ),
         headers: {
           "Authorization": "Bearer ${widget.token}",
@@ -456,7 +458,7 @@ class _StudentAttendanceScreenState
 
             decoration: BoxDecoration(
               color:
-                  statusColor.withOpacity(0.1),
+                  statusColor.withValues(alpha: 0.1),
               borderRadius:
                   BorderRadius.circular(10),
             ),

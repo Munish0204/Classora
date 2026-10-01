@@ -8,7 +8,7 @@ class RoleSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         decoration: const InputDecoration(labelText: 'Role'),
         items: const ['student', 'teacher', 'parent', 'admin']
             .map((role) => DropdownMenuItem(value: role, child: Text(role)))

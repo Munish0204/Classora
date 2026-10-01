@@ -82,7 +82,7 @@ router.get(
 
 			const homework = await Homework.find({
 				className: { $in: classNames },
-			}).sort({ dueDate: 1 });
+			}).populate("teacherId", "name email").sort({ dueDate: 1 });
 
 			return res.status(200).json({ success: true, homework });
 		} catch (error) {
@@ -102,7 +102,7 @@ router.get(
 		try {
 			const homework = await Homework.find({
 				teacherId: req.user.id,
-			}).sort({ dueDate: 1 });
+			}).populate("teacherId", "name email").sort({ dueDate: 1 });
 
 			return res.status(200).json({ success: true, homework });
 		} catch (error) {

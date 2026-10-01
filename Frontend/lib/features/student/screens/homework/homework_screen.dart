@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../../core/constants/app_constants.dart';
 import '../materials/study_materials_screen.dart';
 
 class StudentHomeworkScreen extends StatefulWidget {
@@ -34,7 +35,7 @@ class _StudentHomeworkScreenState
   Future<void> loadHomework() async {
     try {
       final response = await http.get(
-        Uri.parse("http://10.0.2.2:8000/api/homework/student"),
+        Uri.parse("${AppConstants.baseUrl}/homework/student"),
         headers: {
           "Authorization": "Bearer ${widget.token}",
           "Content-Type": "application/json",
@@ -288,10 +289,16 @@ class _StudentHomeworkScreenState
         ...homework.map((item) {
           final data = Map<String, dynamic>.from(item);
           final dueDate = data["dueDate"]?.toString().split("T").first ?? "";
+          final teacherData = data["teacherId"] is Map ? data["teacherId"] as Map : {};
+          final teacherName = teacherData["name"]?.toString() ?? "Teacher";
+          final description = data["description"]?.toString() ?? "";
+
           return homeworkCard(
             data["subject"]?.toString() ?? "",
             data["title"]?.toString() ?? "Homework",
             "Due $dueDate",
+            teacherName,
+            description,
             false,
           );
         }),
@@ -303,6 +310,8 @@ class _StudentHomeworkScreenState
     String subject,
     String title,
     String due,
+    String teacherName,
+    String description,
     bool completed,
   ) {
 
@@ -362,6 +371,28 @@ class _StudentHomeworkScreenState
               fontWeight: FontWeight.bold,
             ),
           ),
+
+          const SizedBox(height: 6),
+
+          Text(
+            "Staff: $teacherName",
+            style: const TextStyle(
+              fontSize: 12,
+              color: Colors.grey,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          if (description.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              description,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black87,
+              ),
+            ),
+          ],
 
           const SizedBox(height: 8),
 

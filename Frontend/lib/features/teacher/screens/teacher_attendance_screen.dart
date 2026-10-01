@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/services/storage_service.dart';
 import 'attendance_report_screen.dart';
 
@@ -64,13 +65,7 @@ class _TeacherAttendanceScreenState
   // API CONFIGURATION
   // ============================================================
 
-  String get baseUrl {
-    // Android emulator
-    return "http://10.0.2.2:8000/api";
-
-    // Physical mobile:
-    // return "http://192.168.1.10:8000/api";
-  }
+  String get baseUrl => AppConstants.baseUrl;
 
   // ============================================================
   // GET TOKEN

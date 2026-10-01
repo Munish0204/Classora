@@ -5,6 +5,7 @@ import 'app/theme.dart';
 import 'app/language_provider.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/login_screen.dart';
+import 'features/teacher/providers/mark_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,7 @@ class ClassoraApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => LanguageProvider()..load()),
+        ChangeNotifierProvider(create: (_) => MarkProvider()),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

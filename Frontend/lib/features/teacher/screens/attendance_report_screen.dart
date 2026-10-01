@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../core/constants/app_constants.dart';
+
 class AttendanceReportScreen extends StatefulWidget {
   final String standard;
   final String section;
@@ -41,11 +43,12 @@ class _AttendanceReportScreenState
 
     try {
       final url = Uri.parse(
-        "http://10.0.2.2:8000/api/attendance/report"
-        "?standard=${widget.standard}"
-        "&section=${widget.section}"
-        "&date=$selectedDate",
-      );
+        "${AppConstants.baseUrl}/attendance/report",
+      ).replace(queryParameters: {
+        "standard": widget.standard,
+        "section": widget.section,
+        "date": selectedDate,
+      });
 
       print("REPORT URL: $url");
 

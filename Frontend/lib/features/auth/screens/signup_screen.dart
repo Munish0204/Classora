@@ -346,7 +346,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     const SizedBox(height: 8),
 
                     DropdownButtonFormField<String>(
-                      value: _role,
+                      initialValue: _role,
                       style: const TextStyle(fontSize: 15, color: _textDark),
                       icon: const Icon(
                         Icons.keyboard_arrow_down_rounded,
@@ -484,7 +484,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _primaryColor,
                           disabledBackgroundColor:
-                              _primaryColor.withOpacity(0.6),
+                              _primaryColor.withValues(alpha: 0.6),
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shadowColor: Colors.transparent,
@@ -493,7 +493,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                         ).copyWith(
                           overlayColor: WidgetStateProperty.all(
-                            Colors.white.withOpacity(0.08),
+                            Colors.white.withValues(alpha: 0.08),
                           ),
                         ),
                         child: auth.isLoading
