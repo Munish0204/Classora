@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../app/app_localizations.dart';
+import '../../../app/language_provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/storage_service.dart';
 import 'attendance_report_screen.dart';
@@ -110,6 +113,7 @@ class _TeacherAttendanceScreenState
 
         // Load existing attendance for selected date.
         await loadExistingAttendance();
+        await loadAbsentDays();
       } else {
         setState(() {
           students = [];
@@ -124,6 +128,42 @@ class _TeacherAttendanceScreenState
       setState(() {
         isLoading = false;
       });
+    }
+  }
+
+  Future<void> loadAbsentDays() async {
+    try {
+      final token = await getToken();
+      final response = await http.get(
+        Uri.parse(
+          "$baseUrl/attendance/absent-days"
+          "?standard=${Uri.encodeQueryComponent(selectedClass)}"
+          "&section=${Uri.encodeQueryComponent(selectedSection)}",
+        ),
+        headers: {
+          "Authorization": "Bearer $token",
+          "Content-Type": "application/json",
+        },
+      );
+      final data = jsonDecode(response.body);
+      if (response.statusCode != 200 || data["success"] != true) return;
+
+      final counts = <String, int>{};
+      for (final entry in (data["absentDays"] as List? ?? [])) {
+        if (entry is Map) {
+          counts[entry["studentId"].toString()] =
+              (entry["daysAbsent"] as num?)?.toInt() ?? 0;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        for (final student in students) {
+          student["daysAbsent"] = counts[student["_id"].toString()] ?? 0;
+        }
+      });
+    } catch (error) {
+      debugPrint("Load absent day counts error: $error");
     }
   }
 
@@ -699,6 +739,16 @@ class _TeacherAttendanceScreenState
                     color: Color(0xFF303744),
                   ),
                 ),
+                Text(
+                  AppLocalizations.text(
+                    'days_absent',
+                    context.read<LanguageProvider>().languageCode,
+                  ).replaceFirst('{count}', '${student["daysAbsent"] ?? 0}'),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFFD85A5A),
+                  ),
+                ),
                 if ((student["parentPhone"] ?? "").toString().isNotEmpty)
                   GestureDetector(
                     onTap: () {
@@ -966,6 +1016,7 @@ class _TeacherAttendanceScreenState
         _showMessage(
           "Attendance saved successfully",
         );
+        await loadAbsentDays();
       } else {
         _showMessage(
           data["message"] ??

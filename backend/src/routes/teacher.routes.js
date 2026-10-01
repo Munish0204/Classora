@@ -5,6 +5,7 @@ const {
 	loginTeacher,
 	getTeacherProfile,
 	getDashboard,
+	getRecentActivity,
 } = require("../controllers/teacher.controller");
 
 const router = express.Router();
@@ -15,5 +16,6 @@ router.post("/login", loginTeacher);
 router.use(authMiddleware);
 router.get("/profile", getTeacherProfile);
 router.get("/dashboard", getDashboard);
+router.get("/activity", getRecentActivity);
 
 module.exports = router;

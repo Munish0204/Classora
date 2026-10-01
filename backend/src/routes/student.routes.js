@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const User = require("../models/User");
+const Attendance = require("../models/Attendance");
 
 const authMiddleware =
   require("../middleware/auth.middleware");
@@ -22,7 +23,19 @@ const classNameVariants = (standard, section) => {
     {
       className: `Class ${classValue} - ${sectionValue}`,
     },
+    {
+      className: `${classValue}-${sectionValue}`,
+    },
   ];
+};
+
+const todayDate = () => {
+  const today = new Date();
+  return [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
 };
 
 router.get(
@@ -117,6 +130,65 @@ router.get(
     }
   }
 );
+
+router.get("/by-class", authMiddleware, async (req, res) => {
+  try {
+    if (!['teacher', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only teachers and admins can view students",
+      });
+    }
+
+    const classMatch = String(req.query.className || "").match(
+      /^(?:class\s*)?(\d+)\s*-\s*([A-D])$/i
+    );
+    if (!classMatch) {
+      return res.status(400).json({
+        success: false,
+        message: "Class name must include class and section, for example 10-A",
+      });
+    }
+
+    const [, standard, section] = classMatch;
+    const students = await User.find({
+      role: "student",
+      $or: classNameVariants(standard, section),
+    })
+      .select("_id name email className section rollNumber phone parentName parentPhone")
+      .sort({ rollNumber: 1 })
+      .lean();
+
+    const attendanceRecord = await Attendance.findOne({
+      standard,
+      section: section.toUpperCase(),
+      date: todayDate(),
+    }).select("students").lean();
+    const statusByStudentId = new Map(
+      (attendanceRecord?.students || []).map((entry) => [
+        String(entry.studentId),
+        entry.status,
+      ])
+    );
+
+    const result = students.map((student) => ({
+      ...student,
+      attendanceStatus: statusByStudentId.get(String(student._id)) || "present",
+    }));
+
+    return res.json({
+      success: true,
+      count: result.length,
+      students: result,
+    });
+  } catch (error) {
+    console.error("Get students by class error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to get students",
+    });
+  }
+});
 
 router.put(
   "/:studentId/parent",

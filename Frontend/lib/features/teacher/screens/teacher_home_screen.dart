@@ -1,13 +1,22 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
+import '../../../app/app_localizations.dart';
+import '../../../app/language_provider.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/api_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../auth/screens/login_screen.dart';
 import 'exam_marks_screen.dart';
 import 'study_materials_screen.dart';
+import 'students_screen.dart';
+import 'teacher_announcements_screen.dart';
 import 'teacher_attendance_screen.dart';
+import 'teacher_more_screen.dart';
 import 'teacher_timetable_screen.dart';
 
 class TeacherHomeScreen extends StatefulWidget {
@@ -20,6 +29,12 @@ class TeacherHomeScreen extends StatefulWidget {
 class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
   int selectedIndex = 0;
   String teacherName = 'Teacher';
+  String selectedStandard = '1';
+  String selectedSection = 'A';
+  List<Map<String, dynamic>> recentActivity = [];
+  bool isLoadingActivity = true;
+  bool isRefreshingActivity = false;
+  Timer? activityRefreshTimer;
 
   final Color primaryColor = const Color(0xFF3157D5);
 
@@ -27,6 +42,18 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
   void initState() {
     super.initState();
     _loadTeacherName();
+    _loadRecentActivity();
+    activityRefreshTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+        _loadRecentActivity(silent: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    activityRefreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadTeacherName() async {
@@ -36,13 +63,41 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
     }
   }
 
+  Future<void> _loadRecentActivity({bool silent = false}) async {
+    if (isRefreshingActivity) return;
+    isRefreshingActivity = true;
+    if (!silent && mounted) setState(() => isLoadingActivity = true);
+    try {
+      final response = await ApiService.get('/teacher/activity');
+      final rows = response['activities'];
+      if (response['success'] != true || rows is! List) {
+        throw Exception(response['message'] ?? 'Failed to load recent activity');
+      }
+      if (!mounted) return;
+      setState(() {
+        recentActivity = rows.whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row)).toList();
+      });
+    } catch (error) {
+      debugPrint('Load recent teacher activity error: $error');
+    } finally {
+      isRefreshingActivity = false;
+      if (mounted) setState(() => isLoadingActivity = false);
+    }
+  }
+
   Future<void> _openHomework() async {
     final token = await StorageService.getToken();
     if (!mounted || token == null || token.isEmpty) return;
 
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => HomeworkScreen(token: token)),
+      MaterialPageRoute(
+        builder: (_) => HomeworkScreen(
+          token: token,
+          initialClass: '$selectedStandard-$selectedSection',
+        ),
+      ),
     );
   }
 
@@ -53,13 +108,63 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => StudyMaterialsScreen(token: token),
+        builder: (_) => StudyMaterialsScreen(
+          token: token,
+          initialClass: '$selectedStandard-$selectedSection',
+        ),
       ),
     );
   }
 
+  Future<void> _logout() async {
+    await StorageService.clear();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+  }
+
+  Future<void> _openStaffProfile() async {
+    try {
+      final response = await ApiService.get('/teacher/profile');
+      final userData = response['user'];
+      final teacherData = response['teacher'];
+      if (response['success'] != true || userData is! Map || teacherData is! Map) {
+        throw Exception('Teacher profile is unavailable');
+      }
+
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => TeacherProfileScreen(
+            teacherName: userData['name']?.toString() ?? teacherName,
+            designation: teacherData['designation']?.toString() ?? '',
+            employeeId: teacherData['employeeId']?.toString() ?? '',
+            email: userData['email']?.toString() ?? '',
+            phone: teacherData['phone']?.toString() ?? '',
+            subject: teacherData['subject']?.toString() ?? '',
+            department: teacherData['department']?.toString() ?? '',
+            qualification: teacherData['qualification']?.toString() ?? '',
+            schoolName: teacherData['schoolName']?.toString() ?? '',
+          ),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Open teacher profile error: $error');
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const TeacherMoreScreen()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
       body: SafeArea(
@@ -76,14 +181,21 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
                     _buildDateCard(),
                     const SizedBox(height: 14),
                     _buildSummaryCards(),
-                    const SizedBox(height: 25),
+                    const SizedBox(height: 20),
+                    _buildRecentActivity(),
+                    const SizedBox(height: 18),
                     _buildStudyMaterialsCard(),
+                    const SizedBox(height: 12),
+                    _buildAnnouncementsCard(),
                     const SizedBox(height: 25),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            "Today's Schedule",
+                            AppLocalizations.text(
+                              'todays_schedule',
+                              context.read<LanguageProvider>().languageCode,
+                            ),
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
@@ -99,7 +211,10 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
                             ),
                           ),
                           child: Text(
-                            'View All',
+                            AppLocalizations.text(
+                              'view_all',
+                              context.read<LanguageProvider>().languageCode,
+                            ),
                             style: TextStyle(
                               color: primaryColor,
                               fontWeight: FontWeight.w600,
@@ -149,12 +264,16 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
           ),
         ),
         IconButton(
-          onPressed: () {},
-          icon: Icon(Icons.notifications_none_rounded, size: 28, color: primaryColor),
-        ),
-        const CircleAvatar(
-          radius: 25,
-          backgroundImage: NetworkImage('https://randomuser.me/api/portraits/women/44.jpg'),
+          tooltip: AppLocalizations.text(
+            'my_profile',
+            context.read<LanguageProvider>().languageCode,
+          ),
+          onPressed: _openStaffProfile,
+          icon: Icon(
+            Icons.account_circle_outlined,
+            size: 30,
+            color: primaryColor,
+          ),
         ),
       ],
     );
@@ -179,7 +298,10 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: const Color(0xFFF0F4FF), borderRadius: BorderRadius.circular(8)),
-            child: Text('Today', style: TextStyle(color: primaryColor, fontWeight: FontWeight.w600)),
+            child: Text(
+              AppLocalizations.text('today', context.read<LanguageProvider>().languageCode),
+              style: TextStyle(color: primaryColor, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -189,14 +311,106 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
   Widget _buildSummaryCards() {
     return Row(
       children: [
-        _summaryCard(Icons.school_outlined, '4', 'My Classes', const Color(0xFFEFFAF4), const Color(0xFF3FA66B)),
+        _summaryCard(Icons.school_outlined, '4', AppLocalizations.text('my_classes', context.read<LanguageProvider>().languageCode), const Color(0xFFEFFAF4), const Color(0xFF3FA66B)),
         const SizedBox(width: 8),
-        _summaryCard(Icons.groups_2_outlined, '12', 'Total Students', const Color(0xFFEEF3FF), const Color(0xFF4268D5)),
+        _summaryCard(Icons.groups_2_outlined, '12', AppLocalizations.text('total_students', context.read<LanguageProvider>().languageCode), const Color(0xFFEEF3FF), const Color(0xFF4268D5)),
         const SizedBox(width: 8),
         _summaryCard(Icons.description_outlined, '3', 'Pending HW', const Color(0xFFFFF0F0), const Color(0xFFD95C5C)),
         const SizedBox(width: 8),
         _summaryCard(Icons.fact_check_outlined, '0', 'Pending Attendance', const Color(0xFFFFF5E8), const Color(0xFFD88A24)),
       ],
+    );
+  }
+
+  Widget _buildRecentActivity() {
+    final languageCode = context.read<LanguageProvider>().languageCode;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                AppLocalizations.text('recent_updates', languageCode),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (isRefreshingActivity)
+              const SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+          ],
+        ),
+        const SizedBox(height: 9),
+        if (isLoadingActivity && recentActivity.isEmpty)
+          const LinearProgressIndicator(minHeight: 2)
+        else if (recentActivity.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: const Color(0xFFE5E7EB)),
+            ),
+            child: Text(AppLocalizations.text('no_recent_updates', languageCode),
+                style: const TextStyle(color: Color(0xFF777D86), fontSize: 12)),
+          )
+        else
+          ...recentActivity.take(5).map(_activityItem),
+      ],
+    );
+  }
+
+  Widget _activityItem(Map<String, dynamic> activity) {
+    final type = activity['type']?.toString() ?? '';
+    final icon = switch (type) {
+      'homework' => Icons.assignment_outlined,
+      'exam' => Icons.school_outlined,
+      'attendance' => Icons.fact_check_outlined,
+      'material' => Icons.folder_outlined,
+      'announcement' => Icons.campaign_outlined,
+      _ => Icons.update_outlined,
+    };
+    final updatedAt = DateTime.tryParse(activity['updatedAt']?.toString() ?? '');
+    final time = updatedAt == null
+        ? ''
+        : '${updatedAt.day}/${updatedAt.month} ${updatedAt.hour.toString().padLeft(2, '0')}:${updatedAt.minute.toString().padLeft(2, '0')}';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0xFFE9ECF2)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: primaryColor, size: 19),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(activity['title']?.toString() ?? '',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                if ((activity['detail']?.toString() ?? '').isNotEmpty)
+                  Text(activity['detail'].toString(),
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, color: Color(0xFF7D8592))),
+              ],
+            ),
+          ),
+          if (time.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Text(time, style: const TextStyle(fontSize: 9, color: Color(0xFF8A909B))),
+          ],
+        ],
+      ),
     );
   }
 
@@ -227,12 +441,12 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Study Materials',
+                    AppLocalizations.text('study_materials', context.read<LanguageProvider>().languageCode),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -240,7 +454,7 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'My Materials, Shared, Favorites & Upload',
+                    AppLocalizations.text('uploaded_materials', context.read<LanguageProvider>().languageCode),
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey,
@@ -253,6 +467,60 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
               Icons.chevron_right,
               color: Color(0xFF3367D6),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnnouncementsCard() {
+    final languageCode = context.read<LanguageProvider>().languageCode;
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const TeacherAnnouncementsScreen()),
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEAF8F2),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFCBEBDD)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2D906B),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.campaign_outlined,
+                color: Colors.white,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocalizations.text('announcements', languageCode),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    AppLocalizations.text('send_updates_to_students', languageCode),
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF66756F)),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Color(0xFF2D906B)),
           ],
         ),
       ),
@@ -304,17 +572,20 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
   }
 
   Widget _buildBottomNavigation() {
+    final language = context.watch<LanguageProvider>();
+    String text(String key) =>
+        AppLocalizations.text(key, language.languageCode);
     return Container(
       height: 72,
       decoration: BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Colors.grey.shade200))),
       child: Row(
         children: [
-          _navItem(Icons.home_rounded, 'Home', 0),
-          _navItem(Icons.assignment_outlined, 'Homework', 1),
-          _navItem(Icons.school_outlined, 'Exams', 2),
-          _navItem(Icons.fact_check_outlined, 'Attendance', 3),
-          _navItem(Icons.groups_outlined, 'Students', 4),
-          _navItem(Icons.more_horiz_rounded, 'More', 5),
+          _navItem(Icons.home_rounded, text('home'), 0),
+          _navItem(Icons.assignment_outlined, text('homework'), 1),
+          _navItem(Icons.school_outlined, text('exams'), 2),
+          _navItem(Icons.fact_check_outlined, text('attendance'), 3),
+          _navItem(Icons.groups_outlined, text('students'), 4),
+          _navItem(Icons.more_horiz_rounded, text('more'), 5),
         ],
       ),
     );
@@ -325,11 +596,38 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
       child: InkWell(
         onTap: () {
           if (index == 2) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamMarksScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ExamMarksScreen(
+                  initialClass: '$selectedStandard-$selectedSection',
+                ),
+              ),
+            );
             return;
           }
           if (index == 3) {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const TeacherAttendanceScreen()));
+            return;
+          }
+          if (index == 4) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => StudentsScreen(
+                  initialClass: '$selectedStandard-$selectedSection',
+                ),
+              ),
+            );
+            return;
+          }
+          if (index == 5) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TeacherMoreScreen(onLogout: _logout),
+              ),
+            );
             return;
           }
           if (index == 1) {
@@ -350,10 +648,12 @@ class _TeacherHomeScreenState extends State<TeacherHomeScreen> {
 
 class HomeworkScreen extends StatefulWidget {
   final String token;
+  final String initialClass;
 
   const HomeworkScreen({
     super.key,
     required this.token,
+    this.initialClass = '10-A',
   });
 
   @override
@@ -365,8 +665,10 @@ class _HomeworkScreenState extends State<HomeworkScreen>
 
   late TabController tabController;
 
-  String selectedClass = "10-A";
+  late String selectedClass;
   String selectedSubject = "Mathematics";
+  final List<String> standards = List.generate(12, (index) => '${index + 1}');
+  final List<String> sections = const ['A', 'B', 'C', 'D'];
 
   final titleController = TextEditingController();
   final descriptionController = TextEditingController();
@@ -383,12 +685,65 @@ class _HomeworkScreenState extends State<HomeworkScreen>
   @override
   void initState() {
     super.initState();
+    selectedClass = widget.initialClass;
 
     tabController = TabController(
       length: 3,
       vsync: this,
     );
     loadAssignedHomework();
+  }
+
+  Widget _buildClassSectionSelectors() {
+    final classParts = selectedClass.split('-');
+    final standard = classParts.first;
+    final section = classParts.length > 1 ? classParts[1] : 'A';
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildClassSectionDropdown(
+            label: 'Class',
+            value: standard,
+            items: standards,
+            onChanged: (value) {
+              if (value != null) setState(() => selectedClass = '$value-$section');
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildClassSectionDropdown(
+            label: 'Section',
+            value: section,
+            items: sections,
+            onChanged: (value) {
+              if (value != null) setState(() => selectedClass = '$standard-$value');
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildClassSectionDropdown({
+    required String label,
+    required String value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF8A909B))),
+        const SizedBox(height: 5),
+        dropdownBox(
+          value: value,
+          items: items,
+          onChanged: onChanged,
+        ),
+      ],
+    );
   }
 
   Future<void> loadAssignedHomework() async {
@@ -712,37 +1067,7 @@ class _HomeworkScreenState extends State<HomeworkScreen>
 
         children: [
 
-          const Text(
-            "Class",
-            style: TextStyle(
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-
-          const SizedBox(height: 6),
-
-          dropdownBox(
-            value: selectedClass,
-            items: const [
-              "1-A",
-              "2-A",
-              "3-A",
-              "4-A",
-              "5-A",
-              "6-A",
-              "7-A",
-              "8-A",
-              "9-A",
-              "10-A",
-              "11-A",
-              "12-A",
-            ],
-            onChanged: (value) {
-              setState(() {
-                selectedClass = value!;
-              });
-            },
-          ),
+          _buildClassSectionSelectors(),
 
           const SizedBox(height: 15),
 

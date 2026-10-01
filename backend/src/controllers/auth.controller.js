@@ -314,9 +314,38 @@ const updateMe = async (req, res) => {
     }
 };
 
+const changePassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+        if (!currentPassword || !newPassword || newPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Current password and a new password of at least 6 characters are required",
+            });
+        }
+
+        const user = await User.findById(req.user.id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+        const currentMatches = await bcrypt.compare(currentPassword, user.password);
+        if (!currentMatches) {
+            return res.status(400).json({ success: false, message: "Current password is incorrect" });
+        }
+
+        user.password = await bcrypt.hash(newPassword, 12);
+        await user.save();
+        return res.json({ success: true, message: "Password changed successfully" });
+    } catch (error) {
+        console.error("Change password error:", error);
+        return res.status(500).json({ success: false, message: "Failed to change password" });
+    }
+};
+
 module.exports = {
     register,
     login,
     getMe,
     updateMe,
+    changePassword,
 };

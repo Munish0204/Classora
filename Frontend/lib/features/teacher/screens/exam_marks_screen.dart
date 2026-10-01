@@ -6,7 +6,9 @@ import '../../../core/services/api_service.dart';
 import '../providers/mark_provider.dart';
 
 class ExamMarksScreen extends StatefulWidget {
-  const ExamMarksScreen({super.key});
+  const ExamMarksScreen({super.key, this.initialClass = '10-A'});
+
+  final String initialClass;
 
   @override
   State<ExamMarksScreen> createState() => _ExamMarksScreenState();
@@ -15,13 +17,20 @@ class ExamMarksScreen extends StatefulWidget {
 class _ExamMarksScreenState extends State<ExamMarksScreen> {
   int selectedTab = 0;
 
-  String selectedClass = '10-A';
+  late String selectedClass;
   String selectedSubject = 'Mathematics';
   String selectedExam = 'Unit Test 1';
   String selectedExamType = 'Unit Test';
 
   List<Map<String, dynamic>> students = [];
+  List<Map<String, dynamic>> savedExamMarks = [];
   bool isLoadingStudents = false;
+  bool isLoadingSavedMarks = false;
+  bool isSavingMarks = false;
+  bool isLoadingResults = false;
+  String? resultsError;
+  int resultsRequestId = 0;
+  int savedMarksRequestId = 0;
   final Map<String, TextEditingController> markControllers = {};
 
   DateTime selectedDate = DateTime.now();
@@ -35,32 +44,8 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
   String? questionPaperName;
   String? answerKeyName;
 
-  final List<String> classes = [
-    '1-A',
-    '1-B',
-    '2-A',
-    '2-B',
-    '3-A',
-    '3-B',
-    '4-A',
-    '4-B',
-    '5-A',
-    '5-B',
-    '6-A',
-    '6-B',
-    '7-A',
-    '7-B',
-    '8-A',
-    '8-B',
-    '9-A',
-    '9-B',
-    '10-A',
-    '10-B',
-    '11-A',
-    '11-B',
-    '12-A',
-    '12-B',
-  ];
+  final List<String> standards = List.generate(12, (index) => '${index + 1}');
+  final List<String> sections = const ['A', 'B', 'C', 'D'];
 
   final List<String> subjects = [
     'Mathematics',
@@ -84,7 +69,155 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
   @override
   void initState() {
     super.initState();
+    selectedClass = widget.initialClass;
     loadStudentsByClass();
+  }
+
+  Widget _buildClassSectionSelectors({
+    bool reloadStudents = false,
+    bool reloadResults = false,
+  }) {
+    final classParts = selectedClass.split('-');
+    final standard = classParts.first;
+    final section = classParts.length > 1 ? classParts[1] : 'A';
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildDropdown(
+            label: 'Class',
+            value: standard,
+            items: standards,
+            onChanged: (value) {
+              if (value != null) {
+                _updateSelectedClass(
+                  value,
+                  section,
+                  reloadStudents,
+                  reloadResults,
+                );
+              }
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildDropdown(
+            label: 'Section',
+            value: section,
+            items: sections,
+            onChanged: (value) {
+              if (value != null) {
+                _updateSelectedClass(
+                  standard,
+                  value,
+                  reloadStudents,
+                  reloadResults,
+                );
+              }
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _updateSelectedClass(
+    String standard,
+    String section,
+    bool reloadStudents,
+    bool reloadResults,
+  ) {
+    setState(() => selectedClass = '$standard-$section');
+    if (reloadStudents) {
+      savedMarksRequestId++;
+      loadStudentsByClass();
+    }
+    if (reloadResults) _loadExamResults();
+  }
+
+  Future<void> _loadExamResults() async {
+    final requestId = ++resultsRequestId;
+    setState(() {
+      isLoadingResults = true;
+      resultsError = null;
+    });
+
+    try {
+      final query = [
+        'className=${Uri.encodeQueryComponent(selectedClass)}',
+        'subject=${Uri.encodeQueryComponent(selectedSubject)}',
+        'examName=${Uri.encodeQueryComponent(selectedExam)}',
+      ].join('&');
+      final response = await ApiService.get('/exam-marks?$query');
+      final resultList = response['marks'];
+      if (response['success'] != true || resultList is! List) {
+        throw Exception(response['message'] ?? 'Failed to load exam results');
+      }
+
+      if (!mounted || requestId != resultsRequestId) return;
+      setState(() {
+        savedExamMarks = resultList
+            .whereType<Map>()
+            .map((mark) => Map<String, dynamic>.from(mark))
+            .toList();
+      });
+    } catch (error) {
+      if (!mounted || requestId != resultsRequestId) return;
+      setState(() => resultsError = error.toString());
+    } finally {
+      if (mounted && requestId == resultsRequestId) {
+        setState(() => isLoadingResults = false);
+      }
+    }
+  }
+
+  Future<void> _loadExistingMarks() async {
+    final requestId = ++savedMarksRequestId;
+    final className = selectedClass;
+    final subject = selectedSubject;
+    final examName = selectedExam;
+    setState(() => isLoadingSavedMarks = true);
+
+    try {
+      final query = [
+        'className=${Uri.encodeQueryComponent(className)}',
+        'subject=${Uri.encodeQueryComponent(subject)}',
+        'examName=${Uri.encodeQueryComponent(examName)}',
+      ].join('&');
+      final response = await ApiService.get('/exam-marks?$query');
+      final resultList = response['marks'];
+      if (response['success'] != true || resultList is! List) {
+        throw Exception(response['message'] ?? 'Failed to load saved marks');
+      }
+
+      if (!mounted || requestId != savedMarksRequestId) return;
+      final records = resultList.whereType<Map>().toList();
+      for (final record in records) {
+        final rollNo = record['rollNumber']?.toString() ?? '';
+        if (rollNo.isEmpty) continue;
+        final key = '$className|$subject|$examName|$rollNo';
+        final controller = markControllers.putIfAbsent(
+          key,
+          () => TextEditingController(),
+        );
+        controller.text = (record['marksObtained'] ?? '').toString();
+      }
+
+      if (records.isNotEmpty && records.first['maxMarks'] != null) {
+        totalMarksController.text = records.first['maxMarks'].toString();
+      }
+      setState(() {});
+    } catch (error) {
+      if (mounted && requestId == savedMarksRequestId) {
+        showMessage('Unable to load saved marks');
+        debugPrint('Saved marks loading error: $error');
+      }
+    } finally {
+      if (mounted && requestId == savedMarksRequestId) {
+        setState(() => isLoadingSavedMarks = false);
+      }
+    }
   }
 
   @override
@@ -134,6 +267,7 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
       setState(() {
         students = loadedStudents;
       });
+      await _loadExistingMarks();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -166,7 +300,7 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
     });
   }
 
-  void saveMarks() {
+  Future<void> saveMarks() async {
     final maxMarks = int.tryParse(totalMarksController.text.trim());
     if (maxMarks == null || maxMarks <= 0) {
       showMessage('Enter a valid total mark');
@@ -198,15 +332,43 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
       ));
     }
 
-    context.read<MarkProvider>().saveExamMarks(
-          className: selectedClass,
-          subject: selectedSubject,
-          examName: selectedExam,
-          marks: enteredMarks,
-        );
-    showMessage(enteredMarks.isEmpty
-        ? 'Marks cleared for this exam'
-        : 'Marks saved successfully');
+    setState(() => isSavingMarks = true);
+    try {
+      final response = await ApiService.post('/exam-marks', {
+        'className': selectedClass,
+        'subject': selectedSubject,
+        'examName': selectedExam,
+        'maxMarks': maxMarks,
+        'marks': enteredMarks.map((mark) {
+          final student = students.firstWhere(
+            (student) => student['rollNo'].toString() == mark.rollNumber,
+          );
+          return {
+            'studentId': student['id'],
+            'marksObtained': mark.mark,
+          };
+        }).toList(),
+      });
+
+      if (response['success'] != true) {
+        throw Exception(response['message'] ?? 'Failed to save marks');
+      }
+
+      if (!mounted) return;
+      context.read<MarkProvider>().saveExamMarks(
+            className: selectedClass,
+            subject: selectedSubject,
+            examName: selectedExam,
+            marks: enteredMarks,
+          );
+      showMessage(enteredMarks.isEmpty
+          ? 'Marks cleared for this exam'
+          : 'Marks saved successfully');
+    } catch (error) {
+      if (mounted) showMessage('Unable to save marks: $error');
+    } finally {
+      if (mounted) setState(() => isSavingMarks = false);
+    }
   }
 
   Future<void> selectDate() async {
@@ -403,6 +565,7 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
           setState(() {
             selectedTab = index;
           });
+          if (index == 2) _loadExamResults();
         },
         child: Container(
           height: 42,
@@ -450,34 +613,20 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
         const SizedBox(height: 4),
 
         // CLASS + SUBJECT
-        Row(
-          children: [
-            Expanded(
-              child: _buildDropdown(
-                label: 'Class',
-                value: selectedClass,
-                items: classes,
-                onChanged: (value) {
-                  setState(() {
-                    selectedClass = value!;
-                  });
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildDropdown(
-                label: 'Subject',
-                value: selectedSubject,
-                items: subjects,
-                onChanged: (value) {
-                  setState(() {
-                    selectedSubject = value!;
-                  });
-                },
-              ),
-            ),
-          ],
+        _buildClassSectionSelectors(),
+
+        const SizedBox(height: 14),
+
+        _buildDropdown(
+          label: 'Subject',
+          value: selectedSubject,
+          items: subjects,
+          onChanged: (value) {
+            if (value != null) {
+              setState(() => selectedSubject = value);
+              _loadExistingMarks();
+            }
+          },
         ),
 
         const SizedBox(height: 14),
@@ -635,35 +784,17 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
       children: [
         const SizedBox(height: 4),
 
-        Row(
-          children: [
-            Expanded(
-              child: _buildDropdown(
-                label: 'Class',
-                value: selectedClass,
-                items: classes,
-                onChanged: (value) {
-                  if (value == null) return;
-                  setState(() {
-                    selectedClass = value;
-                    selectedExam = 'Unit Test 1';
-                  });
-                  loadStudentsByClass();
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildDropdown(
-                label: 'Subject',
-                value: selectedSubject,
-                items: subjects,
-                onChanged: (value) {
-                  setState(() => selectedSubject = value!);
-                },
-              ),
-            ),
-          ],
+        _buildClassSectionSelectors(reloadStudents: true),
+
+        const SizedBox(height: 14),
+
+        _buildDropdown(
+          label: 'Subject',
+          value: selectedSubject,
+          items: subjects,
+          onChanged: (value) {
+            if (value != null) setState(() => selectedSubject = value);
+          },
         ),
 
         const SizedBox(height: 16),
@@ -683,8 +814,23 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
             'Annual Exam',
           ],
           onChanged: (value) {
-            setState(() => selectedExam = value!);
+            if (value != null) {
+              setState(() => selectedExam = value);
+              _loadExistingMarks();
+            }
           },
+        ),
+
+        const SizedBox(height: 14),
+
+        _buildLabel('Total Marks'),
+
+        const SizedBox(height: 6),
+
+        _buildTextField(
+          controller: totalMarksController,
+          keyboardType: TextInputType.number,
+          hint: 'Enter total marks',
         ),
 
         const SizedBox(height: 20),
@@ -701,7 +847,7 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: const Color(0xFFE0E2E8)),
           ),
-          child: isLoadingStudents
+          child: isLoadingStudents || isLoadingSavedMarks
               ? const Center(
                   child: SizedBox(
                     width: 20,
@@ -805,7 +951,11 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
           width: double.infinity,
           height: 50,
           child: ElevatedButton(
-            onPressed: addedStudents.isEmpty ? null : saveMarks,
+            onPressed: addedStudents.isEmpty ||
+                isSavingMarks ||
+                isLoadingSavedMarks
+              ? null
+              : saveMarks,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF246BFE),
               disabledBackgroundColor: const Color(0xFFBFC9DC),
@@ -815,8 +965,8 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
                 borderRadius: BorderRadius.circular(9),
               ),
             ),
-            child: const Text(
-              'Save Marks',
+            child: Text(
+              isSavingMarks ? 'Saving...' : 'Save Marks',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
               ),
@@ -832,6 +982,7 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
       (student) => student['rollNo'].toString() == rollNo,
     );
     final controller = _controllerForStudent(rollNo);
+    final isEditingMark = controller.text.trim().isNotEmpty;
 
     showDialog<void>(
       context: context,
@@ -853,9 +1004,9 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
                 style: const TextStyle(color: Colors.grey, fontSize: 13),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Enter Marks',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              Text(
+                isEditingMark ? 'Edit Marks' : 'Enter Marks',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               TextField(
@@ -912,7 +1063,7 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
                 backgroundColor: const Color(0xFF246BFE),
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Add Mark'),
+              child: Text(isEditingMark ? 'Update Mark' : 'Add Mark'),
             ),
           ],
         );
@@ -1021,44 +1172,25 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
   // ============================================================
 
   Widget _buildResultsPage() {
-    final enteredMarks = context.watch<MarkProvider>().marks.where((mark) =>
-        mark.className == selectedClass &&
-        mark.subject == selectedSubject &&
-        mark.examName == selectedExam).toList();
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
 
-        Row(
-          children: [
-            Expanded(
-              child: _buildDropdown(
-                label: 'Class',
-                value: selectedClass,
-                items: classes,
-                onChanged: (value) {
-                  setState(() {
-                    selectedClass = value!;
-                  });
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildDropdown(
-                label: 'Subject',
-                value: selectedSubject,
-                items: subjects,
-                onChanged: (value) {
-                  setState(() {
-                    selectedSubject = value!;
-                  });
-                },
-              ),
-            ),
-          ],
+        _buildClassSectionSelectors(reloadResults: true),
+
+        const SizedBox(height: 14),
+
+        _buildDropdown(
+          label: 'Subject',
+          value: selectedSubject,
+          items: subjects,
+          onChanged: (value) {
+            if (value != null) {
+              setState(() => selectedSubject = value);
+              _loadExamResults();
+            }
+          },
         ),
 
         const SizedBox(height: 16),
@@ -1073,7 +1205,10 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
             'Half Yearly Exam',
           ],
           onChanged: (value) {
-            setState(() => selectedExam = value!);
+            if (value != null) {
+              setState(() => selectedExam = value);
+              _loadExamResults();
+            }
           },
         ),
 
@@ -1089,7 +1224,27 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
 
         const SizedBox(height: 10),
 
-        if (enteredMarks.isEmpty)
+        if (isLoadingResults)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (resultsError != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Column(
+                children: [
+                  const Text('Unable to load saved results.'),
+                  TextButton(
+                    onPressed: _loadExamResults,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (savedExamMarks.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 28),
             child: Center(
@@ -1100,13 +1255,18 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
             ),
           )
         else
-          ...enteredMarks.map((mark) => _buildResultCard(
-                name: mark.studentName,
-                rollNo: mark.rollNumber,
-                mark: '${mark.mark} / ${mark.maxMarks}',
-                percentage:
-                    '${(mark.mark / mark.maxMarks * 100).toStringAsFixed(0)}%',
-              )),
+          ...savedExamMarks.map((record) {
+            final mark = (record['marksObtained'] as num?)?.toInt() ?? 0;
+            final maxMarks = (record['maxMarks'] as num?)?.toInt() ?? 0;
+            final percentage = maxMarks == 0 ? 0 : mark * 100 ~/ maxMarks;
+            return _buildResultCard(
+              name: record['studentName']?.toString() ?? '',
+              rollNo: record['rollNumber']?.toString() ?? '',
+              subject: record['subject']?.toString() ?? selectedSubject,
+              mark: '$mark / $maxMarks',
+              percentage: '$percentage%',
+            );
+          }),
       ],
     );
   }
@@ -1114,6 +1274,7 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
   Widget _buildResultCard({
     required String name,
     required String rollNo,
+    required String subject,
     required String mark,
     required String percentage,
   }) {
@@ -1160,6 +1321,14 @@ class _ExamMarksScreenState extends State<ExamMarksScreen> {
                   mark,
                   style: const TextStyle(
                     color: Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subject,
+                  style: const TextStyle(
+                    color: Color(0xFF777B85),
                     fontSize: 12,
                   ),
                 ),

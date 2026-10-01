@@ -2,6 +2,11 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const Teacher = require("../models/Teacher");
+const Homework = require("../models/Homework");
+const StudyMaterial = require("../models/StudyMaterial");
+const Announcement = require("../models/Announcement");
+const Attendance = require("../models/Attendance");
+const ExamMark = require("../models/ExamMark");
 
 const createToken = (user) => jwt.sign(
   { id: user._id, role: user.role },
@@ -154,6 +159,62 @@ exports.getDashboard = async (req, res) => {
     return res.json({ success: true, data: { teacher } });
   } catch (error) {
     return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+exports.getRecentActivity = async (req, res) => {
+  try {
+    if (!['teacher', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: "Staff only" });
+    }
+
+    const teacherId = req.user.id;
+    const [homework, materials, announcements, attendance, marks] = await Promise.all([
+      Homework.find({ teacherId }).select("title className subject updatedAt createdAt").sort({ updatedAt: -1 }).limit(5).lean(),
+      StudyMaterial.find({ uploadedBy: teacherId }).select("title className section subjectName updatedAt createdAt").sort({ updatedAt: -1 }).limit(5).lean(),
+      Announcement.find({ createdBy: teacherId }).select("title sendToAll targetClasses updatedAt createdAt").sort({ updatedAt: -1 }).limit(5).lean(),
+      Attendance.find({ teacherId }).select("standard section date updatedAt createdAt").sort({ updatedAt: -1 }).limit(5).lean(),
+      ExamMark.find({ updatedBy: teacherId }).select("className subject examName updatedAt createdAt").sort({ updatedAt: -1 }).limit(10).lean(),
+    ]);
+
+    const activities = [
+      ...homework.map((item) => ({
+        type: "homework",
+        title: item.title,
+        detail: `${item.className} · ${item.subject}`,
+        updatedAt: item.updatedAt || item.createdAt,
+      })),
+      ...materials.map((item) => ({
+        type: "material",
+        title: item.title,
+        detail: `${item.className}-${item.section} · ${item.subjectName}`,
+        updatedAt: item.updatedAt || item.createdAt,
+      })),
+      ...announcements.map((item) => ({
+        type: "announcement",
+        title: item.title,
+        detail: item.sendToAll ? "All Students" : (item.targetClasses || [])
+          .map((target) => `${target.className}-${target.section}`).join(", "),
+        updatedAt: item.updatedAt || item.createdAt,
+      })),
+      ...attendance.map((item) => ({
+        type: "attendance",
+        title: "Attendance saved",
+        detail: `Class ${item.standard}-${item.section} · ${item.date}`,
+        updatedAt: item.updatedAt || item.createdAt,
+      })),
+      ...marks.map((item) => ({
+        type: "exam",
+        title: `${item.examName} marks updated`,
+        detail: `${item.className} · ${item.subject}`,
+        updatedAt: item.updatedAt || item.createdAt,
+      })),
+    ].sort((first, second) => new Date(second.updatedAt) - new Date(first.updatedAt));
+
+    return res.json({ success: true, activities: activities.slice(0, 12) });
+  } catch (error) {
+    console.error("Load teacher activity error:", error);
+    return res.status(500).json({ success: false, message: "Failed to load recent activity" });
   }
 };
 

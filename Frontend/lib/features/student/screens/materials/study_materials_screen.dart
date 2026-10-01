@@ -1,4 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import '../../../../core/constants/app_constants.dart';
 
 class StudentStudyMaterialsScreen
     extends StatefulWidget {
@@ -23,6 +28,10 @@ class _StudentStudyMaterialsScreenState
 
   String selectedClass = "10-A";
   String selectedSubject = "Mathematics";
+  String studentClass = '';
+  List<Map<String, dynamic>> materials = [];
+  bool isLoading = true;
+  String? loadError;
 
   final chapters = [
     {
@@ -60,6 +69,39 @@ class _StudentStudyMaterialsScreenState
       length: 3,
       vsync: this,
     );
+    _loadMaterials();
+  }
+
+  Future<void> _loadMaterials() async {
+    setState(() {
+      isLoading = true;
+      loadError = null;
+    });
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConstants.baseUrl}/materials/student'),
+        headers: {'Authorization': 'Bearer ${widget.token}'},
+      );
+      final data = jsonDecode(response.body);
+      if (response.statusCode != 200 || data['success'] != true) {
+        throw Exception(data['message'] ?? 'Failed to load materials');
+      }
+      final records = data['materials'];
+      if (!mounted) return;
+      setState(() {
+        studentClass = data['className']?.toString() ?? '';
+        materials = records is List
+            ? records.whereType<Map>()
+                .map((record) => Map<String, dynamic>.from(record))
+                .toList()
+            : [];
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => loadError = error.toString());
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   @override
@@ -70,98 +112,123 @@ class _StudentStudyMaterialsScreenState
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      backgroundColor:
-          const Color(0xFFF7F8FC),
-
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-        backgroundColor:
-            const Color(0xFFF7F8FC),
-
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation: 0,
-
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-          ),
-          onPressed: () =>
-              Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
         ),
-
         centerTitle: true,
-
-        title: const Text(
-          "Study Materials",
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.bold,
-          ),
+        title: const Text('Study Materials'),
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadMaterials,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: [
+            Text(
+              studentClass.isEmpty ? 'Materials for your class' : 'Class $studentClass',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            if (isLoading)
+              const Padding(
+                padding: EdgeInsets.all(30),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (loadError != null)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      const Text('Unable to load study materials.'),
+                      TextButton(onPressed: _loadMaterials, child: const Text('Retry')),
+                    ],
+                  ),
+                ),
+              )
+            else if (materials.isEmpty)
+              _emptyMaterials()
+            else
+              ...materials.map(_materialCard),
+          ],
         ),
       ),
+    );
+  }
 
-      body: Column(
+  Widget _emptyMaterials() => Container(
+        padding: const EdgeInsets.symmetric(vertical: 34, horizontal: 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFE5E7EB)),
+        ),
+        child: const Column(
+          children: [
+            Icon(Icons.folder_open_outlined, size: 36, color: Color(0xFF8A909B)),
+            SizedBox(height: 10),
+            Text('No study materials have been uploaded for your class yet.',
+                textAlign: TextAlign.center),
+          ],
+        ),
+      );
+
+  Widget _materialCard(Map<String, dynamic> material) {
+    final title = material['title']?.toString() ?? 'Study material';
+    final chapter = material['chapter']?.toString() ?? '';
+    final subject = material['subjectName']?.toString() ?? '';
+    final fileName = material['fileName']?.toString() ?? title;
+    final createdAt = DateTime.tryParse(material['createdAt']?.toString() ?? '');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Row(
         children: [
-
           Container(
-            margin:
-                const EdgeInsets.symmetric(
-              horizontal: 18,
-            ),
-
-            height: 48,
-
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
-              color:
-                  const Color(0xFFE9ECF3),
-
-              borderRadius:
-                  BorderRadius.circular(10),
+              color: const Color(0xFFEAF0FF),
+              borderRadius: BorderRadius.circular(9),
             ),
-
-            child: TabBar(
-              controller: tabController,
-
-              indicator:
-                  BoxDecoration(
-                color:
-                    const Color(0xFF3367D6),
-
-                borderRadius:
-                    BorderRadius.circular(10),
-              ),
-
-              labelColor: Colors.white,
-
-              unselectedLabelColor:
-                  Colors.grey.shade700,
-
-              dividerColor:
-                  Colors.transparent,
-
-              tabs: const [
-                Tab(text: "My Materials"),
-                Tab(text: "Shared"),
-                Tab(text: "Favorites"),
-              ],
-            ),
+            child: const Icon(Icons.insert_drive_file_outlined,
+                color: Color(0xFF5663A4)),
           ),
-
-          const SizedBox(height: 15),
-
+          const SizedBox(width: 12),
           Expanded(
-            child: TabBarView(
-              controller: tabController,
-
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                buildMaterials(),
-                const Center(
-                  child: Text("Shared Materials"),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(
+                  [subject, if (chapter.isNotEmpty) chapter, fileName]
+                      .where((value) => value.isNotEmpty)
+                      .join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF777D86)),
                 ),
-                const Center(
-                  child: Text("Favorites"),
-                ),
+                if (createdAt != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    '${createdAt.day}/${createdAt.month}/${createdAt.year}',
+                    style: const TextStyle(fontSize: 10, color: Color(0xFF92969E)),
+                  ),
+                ],
               ],
             ),
           ),

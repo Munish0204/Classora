@@ -356,3 +356,46 @@ exports.getStudentAttendance = async (req, res) => {
     });
   }
 };
+
+exports.getAbsentDays = async (req, res) => {
+  try {
+    if (!['teacher', 'admin'].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only teachers and admins can view attendance totals",
+      });
+    }
+
+    const standard = String(req.query.standard || "").trim();
+    const section = String(req.query.section || "").trim().toUpperCase();
+    if (!standard || !section) {
+      return res.status(400).json({
+        success: false,
+        message: "Standard and section are required",
+      });
+    }
+
+    const counts = await Attendance.aggregate([
+      { $match: { standard, section } },
+      { $unwind: "$students" },
+      { $match: { "students.status": "absent" } },
+      {
+        $group: {
+          _id: "$students.studentId",
+          daysAbsent: { $sum: 1 },
+        },
+      },
+    ]);
+
+    return res.json({
+      success: true,
+      absentDays: counts.map((item) => ({
+        studentId: item._id,
+        daysAbsent: item.daysAbsent,
+      })),
+    });
+  } catch (error) {
+    console.error("Get absent days error:", error);
+    return res.status(500).json({ success: false, message: "Failed to load absent-day counts" });
+  }
+};

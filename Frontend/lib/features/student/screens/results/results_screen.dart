@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/app_localizations.dart';
 import '../../../../app/language_provider.dart';
-import '../../../auth/providers/auth_provider.dart';
+import '../../../../core/services/api_service.dart';
 import '../../../teacher/providers/mark_provider.dart';
 
 class ResultsScreen extends StatefulWidget {
@@ -15,17 +15,58 @@ class ResultsScreen extends StatefulWidget {
 
 class _ResultsScreenState extends State<ResultsScreen> {
   int selectedTerm = 0;
+  bool isLoading = true;
+  String? loadError;
+  List<StudentMark> marks = [];
 
   final List<String> terms = const ['Term 1', 'Term 2', 'Final'];
 
   @override
+  void initState() {
+    super.initState();
+    _loadMarks();
+  }
+
+  Future<void> _loadMarks() async {
+    try {
+      final response = await ApiService.get('/exam-marks/mine');
+      final records = response['marks'];
+      if (response['success'] != true || records is! List) {
+        throw Exception(response['message'] ?? 'Failed to load results');
+      }
+
+      final loadedMarks = records.whereType<Map>().map((record) {
+        return StudentMark(
+          className: record['className']?.toString() ?? '',
+          subject: record['subject']?.toString() ?? '',
+          examName: record['examName']?.toString() ?? '',
+          studentName: record['studentName']?.toString() ?? '',
+          rollNumber: record['rollNumber']?.toString() ?? '',
+          mark: (record['marksObtained'] as num?)?.toInt() ?? 0,
+          maxMarks: (record['maxMarks'] as num?)?.toInt() ?? 0,
+        );
+      }).toList();
+
+      if (!mounted) return;
+      setState(() {
+        marks = loadedMarks;
+        isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        loadError = error.toString();
+        isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final language = context.watch<LanguageProvider>();
-    final studentName = context.watch<AuthProvider>().user?.name ?? '';
-    final marks = context.watch<MarkProvider>().marksForStudent(studentName);
     final total = marks.fold<int>(0, (sum, item) => sum + item.mark);
     final maximum = marks.fold<int>(0, (sum, item) => sum + item.maxMarks);
-    final percentage = total / maximum * 100;
+    final percentage = maximum == 0 ? 0.0 : total / maximum * 100;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -54,7 +95,26 @@ class _ResultsScreenState extends State<ResultsScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 5, 16, 25),
               children: [
-                if (marks.isEmpty)
+                if (isLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: CircularProgressIndicator(),
+                    ),
+                  )
+                else if (loadError != null)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: Column(
+                        children: [
+                          const Text('Unable to load your results.'),
+                          TextButton(onPressed: _loadMarks, child: const Text('Retry')),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (marks.isEmpty)
                   _emptyResults()
                 else ...[
                   _examHeader(marks.first.examName),

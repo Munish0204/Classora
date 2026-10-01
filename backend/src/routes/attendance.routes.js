@@ -7,6 +7,7 @@ const {
   getAttendance,
   getAttendanceReport,
   getStudentAttendance,
+  getAbsentDays,
 } = require("../controllers/attendanceController");
 
 const authMiddleware = require("../middleware/auth.middleware");
@@ -29,6 +30,12 @@ router.get(
   "/report",
   authMiddleware,
   getAttendanceReport
+);
+
+router.get(
+  "/absent-days",
+  authMiddleware,
+  getAbsentDays
 );
 
 router.get(

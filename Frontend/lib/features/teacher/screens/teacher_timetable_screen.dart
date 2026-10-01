@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../app/app_localizations.dart';
+import '../../../app/language_provider.dart';
+import 'teacher_more_screen.dart';
+import 'students_screen.dart';
 
 class TeacherTimetableScreen extends StatefulWidget {
   const TeacherTimetableScreen({super.key});
@@ -954,6 +960,9 @@ class _TeacherTimetableScreenState
   // ---------------------------------------------------------
 
   Widget _buildBottomNavigation() {
+    final language = context.watch<LanguageProvider>();
+    String text(String key) =>
+        AppLocalizations.text(key, language.languageCode);
     return Container(
       height: 65,
       decoration: BoxDecoration(
@@ -969,32 +978,44 @@ class _TeacherTimetableScreenState
         children: [
           _navItem(
             Icons.home_outlined,
-            "Home",
+            text('home'),
             false,
           ),
 
           _navItem(
             Icons.calendar_month_rounded,
-            "Timetable",
+            text('timetable'),
             true,
           ),
 
           _navItem(
             Icons.assignment_outlined,
-            "Classes",
+            text('my_classes'),
             false,
           ),
 
           _navItem(
             Icons.groups_outlined,
-            "Students",
+            text('students'),
             false,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const StudentsScreen(),
+              ),
+            ),
           ),
 
           _navItem(
             Icons.more_horiz_rounded,
-            "More",
+            text('more'),
             false,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const TeacherMoreScreen(),
+              ),
+            ),
           ),
         ],
       ),
@@ -1004,11 +1025,15 @@ class _TeacherTimetableScreenState
   Widget _navItem(
     IconData icon,
     String title,
-    bool selected,
+    bool selected, {
+    VoidCallback? onTap,
+  }
   ) {
-    return SizedBox(
-      width: 60,
-      child: Column(
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        width: 60,
+        child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
@@ -1033,6 +1058,7 @@ class _TeacherTimetableScreenState
             ),
           ),
         ],
+        ),
       ),
     );
   }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/app_localizations.dart';
 import '../../../../app/language_provider.dart';
+import '../../../../core/services/api_service.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key});
@@ -12,44 +14,52 @@ class AnnouncementsScreen extends StatefulWidget {
 }
 
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
-  final List<Map<String, dynamic>> announcements = [
-    {
-      'title': 'Parent-Teacher Meeting',
-      'description':
-          'The Parent-Teacher Meeting will be conducted this Saturday. Parents are requested to attend the meeting.',
-      'date': '18 Sep 2026',
-      'time': '10:00 AM',
-      'type': 'School',
-      'icon': Icons.groups_rounded,
-    },
-    {
-      'title': 'Mathematics Exam',
-      'description':
-          'The Mathematics internal examination will be conducted next week. Students are requested to prepare accordingly.',
-      'date': '20 Sep 2026',
-      'time': '09:00 AM',
-      'type': 'Exam',
-      'icon': Icons.assignment_rounded,
-    },
-    {
-      'title': 'School Holiday',
-      'description':
-          'The school will remain closed on the upcoming public holiday.',
-      'date': '22 Sep 2026',
-      'time': 'All Day',
-      'type': 'Holiday',
-      'icon': Icons.event_rounded,
-    },
-    {
-      'title': 'Science Project Submission',
-      'description':
-          'Students must submit their Science project before the submission deadline.',
-      'date': '25 Sep 2026',
-      'time': '04:00 PM',
-      'type': 'Academic',
-      'icon': Icons.science_rounded,
-    },
-  ];
+  List<Map<String, dynamic>> announcements = [];
+  bool isLoading = true;
+  String? loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAnnouncements();
+  }
+
+  Future<void> _loadAnnouncements() async {
+    setState(() {
+      isLoading = true;
+      loadError = null;
+    });
+    try {
+      final response = await ApiService.get('/announcements/student');
+      final rows = response['announcements'];
+      if (response['success'] != true || rows is! List) {
+        throw Exception(response['message'] ?? 'Failed to load announcements');
+      }
+
+      final loadedAnnouncements = rows.whereType<Map>().map((row) {
+        final item = Map<String, dynamic>.from(row);
+        final createdAt = DateTime.tryParse(item['createdAt']?.toString() ?? '');
+        final isBroadcast = item['sendToAll'] == true;
+        return <String, dynamic>{
+          ...item,
+          'description': item['message']?.toString() ?? '',
+          'date': createdAt == null ? '' : DateFormat('d MMM yyyy').format(createdAt),
+          'time': createdAt == null ? '' : DateFormat('h:mm a').format(createdAt),
+          'type': isBroadcast ? 'School' : 'Class',
+          'icon': isBroadcast ? Icons.campaign_rounded : Icons.groups_rounded,
+        };
+      }).toList();
+
+      if (!mounted) return;
+      setState(() => announcements = loadedAnnouncements);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => loadError = error.toString());
+      debugPrint('Load announcements error: $error');
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,9 +97,24 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         ],
       ),
       body: SafeArea(
-        child: announcements.isEmpty
-            ? _emptyState()
-            : RefreshIndicator(
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : loadError != null
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('Unable to load announcements.'),
+                        TextButton(
+                          onPressed: _loadAnnouncements,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  )
+                : announcements.isEmpty
+                    ? _emptyState()
+                    : RefreshIndicator(
                 onRefresh: _refreshAnnouncements,
                 child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 30),
@@ -195,6 +220,23 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 ),
               ),
               const SizedBox(height: 14),
+              if ((announcement['attachmentName']?.toString() ?? '').isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Icon(Icons.attach_file, size: 16, color: Color(0xFF485AC5)),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        announcement['attachmentName'].toString(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF485AC5)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const Divider(height: 1, color: Color(0xFFE9EDF3)),
               const SizedBox(height: 12),
               _dateTimeRow(announcement),
@@ -371,7 +413,6 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   Future<void> _refreshAnnouncements() async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (mounted) setState(() {});
+    await _loadAnnouncements();
   }
 }
