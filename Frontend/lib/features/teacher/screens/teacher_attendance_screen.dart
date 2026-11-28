@@ -10,7 +10,6 @@ import '../../../app/app_localizations.dart';
 import '../../../app/language_provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/storage_service.dart';
-import 'attendance_report_screen.dart';
 
 class TeacherAttendanceScreen extends StatefulWidget {
   const TeacherAttendanceScreen({super.key});
@@ -114,6 +113,9 @@ class _TeacherAttendanceScreenState
         // Load existing attendance for selected date.
         await loadExistingAttendance();
         await loadAbsentDays();
+        if (!isTakeAttendance) {
+          await loadAttendanceReport();
+        }
       } else {
         setState(() {
           students = [];
@@ -242,7 +244,8 @@ class _TeacherAttendanceScreenState
 
     try {
       final token = await getToken();
-      final formattedDate = DateFormat("yyyy-MM-dd").format(selectedDate);
+      final formattedDate =
+          DateFormat("yyyy-MM-dd").format(selectedDate);
       final response = await http.get(
         Uri.parse(
           "$baseUrl/attendance/report"
@@ -1013,6 +1016,8 @@ class _TeacherAttendanceScreenState
 
       if (response.statusCode == 200 ||
           response.statusCode == 201) {
+        await loadExistingAttendance();
+        await loadAttendanceReport();
         _showMessage(
           "Attendance saved successfully",
         );
@@ -1245,19 +1250,11 @@ class _TeacherAttendanceScreenState
           Expanded(
             child: GestureDetector(
               onTap: () async {
-                final token = await getToken();
-                if (!mounted || token == null || token.isEmpty) return;
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AttendanceReportScreen(
-                      standard: selectedClass,
-                      section: selectedSection,
-                      token: token,
-                    ),
-                  ),
-                );
+                setState(() {
+                  isTakeAttendance = false;
+                  attendanceReport = null;
+                });
+                await loadAttendanceReport();
               },
               child: Container(
                 alignment: Alignment.center,

@@ -28,7 +28,12 @@ class _AttendanceReportScreenState
 
   Map<String, dynamic>? report;
 
-  String selectedDate = "2026-09-22";
+  String get selectedDate {
+    final today = DateTime.now();
+    return "${today.year}-"
+        "${today.month.toString().padLeft(2, '0')}-"
+        "${today.day.toString().padLeft(2, '0')}";
+  }
 
   @override
   void initState() {
@@ -99,26 +104,6 @@ class _AttendanceReportScreenState
         content: Text(message),
       ),
     );
-  }
-
-  Future<void> selectDate() async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.parse(selectedDate),
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2035),
-    );
-
-    if (picked != null) {
-      setState(() {
-        selectedDate =
-            "${picked.year}-"
-            "${picked.month.toString().padLeft(2, '0')}-"
-            "${picked.day.toString().padLeft(2, '0')}";
-      });
-
-      loadReport();
-    }
   }
 
   @override
@@ -196,13 +181,10 @@ class _AttendanceReportScreenState
               const SizedBox(width: 10),
 
               Expanded(
-                child: GestureDetector(
-                  onTap: selectDate,
-                  child: _infoBox(
-                    "Date",
-                    selectedDate,
-                    Icons.calendar_month_outlined,
-                  ),
+                child: _infoBox(
+                  "Date",
+                  selectedDate,
+                  Icons.calendar_month_outlined,
                 ),
               ),
             ],

@@ -16,6 +16,9 @@ const classFilters = (standard, section) => {
     {
       className: `Class ${classValue} - ${sectionValue}`,
     },
+    {
+      className: `${classValue}-${sectionValue}`,
+    },
   ];
 };
 
@@ -25,6 +28,13 @@ const classFilters = (standard, section) => {
 
 exports.saveAttendance = async (req, res) => {
   try {
+    if (!["teacher", "admin"].includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only staff can save attendance",
+      });
+    }
+
     const {
       standard,
       section,
@@ -45,8 +55,15 @@ exports.saveAttendance = async (req, res) => {
       });
     }
 
+    const normalizedStudents = students.map((student) => ({
+      studentId: student.studentId,
+      status: ["present", "absent", "leave"].includes(student.status)
+        ? student.status
+        : "present",
+    }));
+
     // Verify students belong to selected class
-    const studentIds = students.map(
+    const studentIds = normalizedStudents.map(
       (student) => student.studentId
     );
 
@@ -84,11 +101,12 @@ exports.saveAttendance = async (req, res) => {
         section,
         date,
         teacherId: req.user.id,
-        students,
+        students: normalizedStudents,
       },
       {
         new: true,
         upsert: true,
+        runValidators: true,
       }
     );
 
@@ -303,23 +321,28 @@ exports.getStudentAttendance = async (req, res) => {
       String(today.getDate()).padStart(2, "0"),
     ].join("-");
 
+    // Attendance is stored once per class and date, so the student must be
+    // matched inside the embedded students list rather than by class alone.
     const attendance = await Attendance.find({
-      date,
       "students.studentId": student._id,
-    }).select("date standard section students").sort({ date: -1 });
+    })
+      .select("date standard section students")
+      .sort({ date: -1 });
 
-    const records = attendance.map((record) => {
+    const records = attendance.flatMap((record) => {
       const entry = record.students.find(
         (item) => item.studentId.toString() === student._id.toString()
       );
 
-      return {
-        attendanceId: record._id,
-        date: record.date,
-        standard: record.standard,
-        section: record.section,
-        status: entry?.status || "present",
-      };
+      return entry
+        ? [{
+            attendanceId: record._id,
+            date: record.date,
+            standard: record.standard,
+            section: record.section,
+            status: entry.status,
+          }]
+        : [];
     });
 
     const presentCount = records.filter(
@@ -332,12 +355,14 @@ exports.getStudentAttendance = async (req, res) => {
       (record) => record.status === "leave"
     ).length;
 
+    const todayRecord = records.find((record) => record.date === date);
+
     return res.status(200).json({
       success: true,
       today: {
-        isAbsent: records.some((record) => record.status === "absent"),
-        isPresent: records.some((record) => record.status === "present"),
-        isLeave: records.some((record) => record.status === "leave"),
+        isAbsent: todayRecord?.status === "absent",
+        isPresent: todayRecord?.status === "present",
+        isLeave: todayRecord?.status === "leave",
       },
       summary: {
         present: presentCount,

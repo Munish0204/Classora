@@ -17,9 +17,7 @@ class StudentAttendanceScreen extends StatefulWidget {
       _StudentAttendanceScreenState();
 }
 
-class _StudentAttendanceScreenState
-    extends State<StudentAttendanceScreen> {
-
+class _StudentAttendanceScreenState extends State<StudentAttendanceScreen> {
   bool isLoading = true;
 
   bool isAbsent = false;
@@ -32,6 +30,14 @@ class _StudentAttendanceScreenState
 
   List<dynamic> attendance = [];
 
+  List<dynamic> get absentAttendance => attendance
+      .where((item) => item is Map && item["status"] == "absent")
+      .toList();
+
+  List<dynamic> get presentAttendance => attendance
+      .where((item) => item is Map && item["status"] == "present")
+      .toList();
+
   @override
   void initState() {
     super.initState();
@@ -39,9 +45,7 @@ class _StudentAttendanceScreenState
   }
 
   Future<void> loadAttendance() async {
-
     try {
-
       setState(() {
         isLoading = true;
       });
@@ -62,36 +66,24 @@ class _StudentAttendanceScreenState
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200 &&
-          data["success"] == true) {
-
+      if (response.statusCode == 200 && data["success"] == true) {
         setState(() {
+          isAbsent = data["today"]["isAbsent"] ?? false;
 
-          isAbsent =
-              data["today"]["isAbsent"] ?? false;
+          isPresent = data["today"]["isPresent"] ?? false;
 
-          isPresent =
-              data["today"]["isPresent"] ?? false;
+          isLeave = data["today"]["isLeave"] ?? false;
 
-          isLeave =
-              data["today"]["isLeave"] ?? false;
+          present = data["summary"]["present"] ?? 0;
 
-          present =
-              data["summary"]["present"] ?? 0;
+          absent = data["summary"]["absent"] ?? 0;
 
-          absent =
-              data["summary"]["absent"] ?? 0;
+          leave = data["summary"]["leave"] ?? 0;
 
-          leave =
-              data["summary"]["leave"] ?? 0;
-
-          attendance =
-              data["attendance"] ?? [];
+          attendance = data["attendance"] ?? [];
         });
       }
-
     } catch (e) {
-
       debugPrint(
         "ATTENDANCE ERROR: $e",
       );
@@ -105,9 +97,7 @@ class _StudentAttendanceScreenState
           ),
         );
       }
-
     } finally {
-
       if (mounted) {
         setState(() {
           isLoading = false;
@@ -118,21 +108,12 @@ class _StudentAttendanceScreenState
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-
-      backgroundColor:
-          const Color(0xFFF7F8FC),
-
+      backgroundColor: const Color(0xFFF7F8FC),
       appBar: AppBar(
-
-        backgroundColor:
-            const Color(0xFFF7F8FC),
-
+        backgroundColor: const Color(0xFFF7F8FC),
         elevation: 0,
-
         centerTitle: true,
-
         title: const Text(
           "Attendance",
           style: TextStyle(
@@ -140,33 +121,19 @@ class _StudentAttendanceScreenState
             fontWeight: FontWeight.bold,
           ),
         ),
-
       ),
-
       body: isLoading
-
           ? const Center(
               child: CircularProgressIndicator(),
             )
-
           : RefreshIndicator(
-
               onRefresh: loadAttendance,
-
               child: SingleChildScrollView(
-
-                physics:
-                    const AlwaysScrollableScrollPhysics(),
-
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(18),
-
                 child: Column(
-
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
                     // TODAY STATUS
                     todayStatus(),
 
@@ -185,7 +152,6 @@ class _StudentAttendanceScreenState
 
                     Row(
                       children: [
-
                         Expanded(
                           child: summaryCard(
                             "Present",
@@ -193,19 +159,15 @@ class _StudentAttendanceScreenState
                             Icons.check_circle,
                           ),
                         ),
-
                         const SizedBox(width: 10),
-
                         Expanded(
                           child: summaryCard(
-                            "Absent",
+                            "Absent days",
                             absent,
                             Icons.cancel,
                           ),
                         ),
-
                         const SizedBox(width: 10),
-
                         Expanded(
                           child: summaryCard(
                             "Leave",
@@ -215,6 +177,46 @@ class _StudentAttendanceScreenState
                         ),
                       ],
                     ),
+
+                    const SizedBox(height: 25),
+
+                    Text(
+                      "Present days (${presentAttendance.length})",
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    if (presentAttendance.isEmpty)
+                      const Text(
+                        "No present dates",
+                        style: TextStyle(color: Colors.grey),
+                      )
+                    else
+                      ...presentAttendance.map(attendanceCard),
+
+                    const SizedBox(height: 25),
+
+                    Text(
+                      "Absent days (${absentAttendance.length})",
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    if (absentAttendance.isEmpty)
+                      const Text(
+                        "No absent dates",
+                        style: TextStyle(color: Colors.grey),
+                      )
+                    else
+                      ...absentAttendance.map(attendanceCard),
 
                     const SizedBox(height: 25),
 
@@ -229,8 +231,7 @@ class _StudentAttendanceScreenState
                     const SizedBox(height: 12),
 
                     ...attendance.map(
-                      (item) =>
-                          attendanceCard(item),
+                      (item) => attendanceCard(item),
                     ),
                   ],
                 ),
@@ -240,7 +241,6 @@ class _StudentAttendanceScreenState
   }
 
   Widget todayStatus() {
-
     String status = "Not Marked";
     IconData icon = Icons.help_outline;
 
@@ -256,21 +256,14 @@ class _StudentAttendanceScreenState
     }
 
     return Container(
-
       width: double.infinity,
-
       padding: const EdgeInsets.all(20),
-
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(18),
       ),
-
       child: Column(
-
         children: [
-
           const Text(
             "Today's Attendance",
             style: TextStyle(
@@ -278,9 +271,7 @@ class _StudentAttendanceScreenState
               color: Colors.grey,
             ),
           ),
-
           const SizedBox(height: 12),
-
           Icon(
             icon,
             size: 48,
@@ -290,9 +281,7 @@ class _StudentAttendanceScreenState
                     ? Colors.green
                     : Colors.orange,
           ),
-
           const SizedBox(height: 8),
-
           Text(
             status,
             style: TextStyle(
@@ -315,32 +304,23 @@ class _StudentAttendanceScreenState
     int value,
     IconData icon,
   ) {
-
     return Container(
-
       padding: const EdgeInsets.symmetric(
         vertical: 18,
         horizontal: 5,
       ),
-
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(15),
       ),
-
       child: Column(
-
         children: [
-
           Icon(
             icon,
             color: const Color(0xFF3367D6),
             size: 24,
           ),
-
           const SizedBox(height: 8),
-
           Text(
             value.toString(),
             style: const TextStyle(
@@ -348,7 +328,6 @@ class _StudentAttendanceScreenState
               fontWeight: FontWeight.bold,
             ),
           ),
-
           Text(
             title,
             style: const TextStyle(
@@ -364,12 +343,9 @@ class _StudentAttendanceScreenState
   Widget attendanceCard(
     dynamic item,
   ) {
+    final status = item["status"] ?? "not_marked";
 
-    final status =
-        item["status"] ?? "not_marked";
-
-    String displayStatus =
-        status.toString().toUpperCase();
+    String displayStatus = status.toString().toUpperCase();
 
     Color statusColor;
 
@@ -382,60 +358,59 @@ class _StudentAttendanceScreenState
     }
 
     String date = "";
+    String day = "";
 
     if (item["date"] != null) {
-      final parsedDate =
-          DateTime.parse(item["date"]);
+      final parsedDate = DateTime.parse(item["date"].toString());
+      const weekdays = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ];
 
-      date =
-          "${parsedDate.day.toString().padLeft(2, '0')}/"
+      date = "${parsedDate.day.toString().padLeft(2, '0')}/"
           "${parsedDate.month.toString().padLeft(2, '0')}/"
           "${parsedDate.year}";
+      day = weekdays[parsedDate.weekday - 1];
     }
 
     return Container(
-
-      margin:
-          const EdgeInsets.only(bottom: 10),
-
-      padding:
-          const EdgeInsets.all(16),
-
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius:
-            BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(15),
       ),
-
       child: Row(
-
         children: [
-
           const Icon(
             Icons.calendar_today_outlined,
             color: Colors.grey,
           ),
-
           const SizedBox(width: 12),
-
           Expanded(
             child: Column(
-
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
-
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 Text(
                   date,
                   style: const TextStyle(
-                    fontWeight:
-                        FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-
+                const SizedBox(height: 2),
+                Text(
+                  day,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey,
+                  ),
+                ),
                 const SizedBox(height: 4),
-
                 Text(
                   "Class ${item["standard"] ?? ""} - "
                   "${item["section"] ?? ""}",
@@ -447,28 +422,20 @@ class _StudentAttendanceScreenState
               ],
             ),
           ),
-
           Container(
-
-            padding:
-                const EdgeInsets.symmetric(
+            padding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 7,
             ),
-
             decoration: BoxDecoration(
-              color:
-                  statusColor.withValues(alpha: 0.1),
-              borderRadius:
-                  BorderRadius.circular(10),
+              color: statusColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
             ),
-
             child: Text(
               displayStatus,
               style: TextStyle(
                 color: statusColor,
-                fontWeight:
-                    FontWeight.bold,
+                fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
             ),

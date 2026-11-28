@@ -12,12 +12,9 @@ const startServer = async () => {
     try {
         await connectDB();
 
-        app.listen(PORT, "0.0.0.0", () => {
-            console.log("=================================");
-            console.log("Backend Started");
-            console.log(`Server: http://localhost:${PORT}`);
-            console.log("=================================");
-        });
+            app.listen(PORT, '0.0.0.0', () => {
+                console.log(`Server running on port ${PORT}`);
+    });
     } catch (error) {
         console.error("❌ Server startup failed:");
         console.error(error);

@@ -23,11 +23,23 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["student", "teacher", "parent", "admin"],
+      enum: ["student", "teacher", "parent", "admin", "superadmin"],
       required: true,
     },
 
     phone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    profileImage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    schoolName: {
       type: String,
       default: "",
       trim: true,

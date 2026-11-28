@@ -30,6 +30,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   String? className;
   String? schoolName;
   String? profileImage;
+  List<Map<String, dynamic>> announcements = [];
+  bool announcementsLoading = true;
 
   String _timeGreeting() {
     final hour = DateTime.now().hour;
@@ -82,6 +84,27 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
   void initState() {
     super.initState();
     _loadStudentProfile();
+    _loadAnnouncements();
+  }
+
+  Future<void> _loadAnnouncements() async {
+    try {
+      final response = await ApiService.get('/announcements/student');
+      final rows = response['announcements'];
+      if (response['success'] != true || rows is! List) return;
+
+      if (!mounted) return;
+      setState(() {
+        announcements = rows
+            .whereType<Map>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList();
+      });
+    } catch (error) {
+      debugPrint('Load home announcements error: $error');
+    } finally {
+      if (mounted) setState(() => announcementsLoading = false);
+    }
   }
 
   Future<void> _loadStudentProfile() async {
@@ -148,15 +171,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
               ),
             ),
-            IconButton(
-              onPressed: () {},
-              icon: const Icon(
-                Icons.notifications_none_rounded,
-                color: Color(0xFF3157C8),
-                size: 27,
-              ),
-            ),
-            const SizedBox(width: 4),
             GestureDetector(
               onTap: () {
                 Navigator.push(
@@ -504,18 +518,18 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ],
               ),
 
-              _announcementCard(
-                icon: Icons.campaign_rounded,
-                title: 'School Holiday',
-                description:
-                    'School will remain closed on the upcoming holiday.',
-              ),
-
-              _announcementCard(
-                icon: Icons.groups_rounded,
-                title: 'PTM Notice',
-                description: 'Parent-Teacher meeting scheduled this week.',
-              ),
+              if (announcementsLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 18),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (announcements.isEmpty)
+                const Text(
+                  'No announcements available.',
+                  style: TextStyle(color: Color(0xFF747E8F)),
+                )
+              else
+                ...announcements.take(3).map(_announcementCard),
             ],
           ),
         ),
@@ -806,11 +820,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     );
   }
 
-  Widget _announcementCard({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
+  Widget _announcementCard(Map<String, dynamic> announcement) {
+    final isSchoolAnnouncement = announcement['sendToAll'] == true;
+    final title = announcement['title']?.toString() ?? 'Announcement';
+    final description = announcement['message']?.toString() ?? '';
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -835,7 +849,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
-                  icon,
+                  isSchoolAnnouncement
+                      ? Icons.campaign_rounded
+                      : Icons.groups_rounded,
                   color: const Color(0xFF2874D8),
                 ),
               ),
